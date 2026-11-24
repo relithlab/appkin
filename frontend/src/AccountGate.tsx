@@ -70,9 +70,8 @@ export default function AccountGate({ children }: { children: ReactNode }) {
     <div className="account-recommendation"><Icon name="Sparkles" size={19} /><div><strong>GPT-6.1 Sol · Medium</strong><p>Recommended for a balance of performance and cost.</p></div></div>
     {error && <div className="account-error" role="alert">{error}</div>}
     {status?.login?.status === "failed" && <p className="account-error" role="alert">{status.login.message}</p>}
-    {loginActive ? <div className="account-login-progress" role="status"><strong>{status?.login?.url ? "Finish signing in with your provider" : "Preparing secure sign-in…"}</strong>
+    {loginActive ? <div className="account-login-progress" role="status"><strong>{status?.login?.url ? "Continue in an OpenAI browser tab" : "Preparing secure sign-in…"}</strong>
       {status?.login?.url && <a className="account-primary" href={status.login.url} target="_blank" rel="noreferrer">Open {providerName} sign-in <Icon name="ExternalLink" size={16} /></a>}
-      {status?.login?.code && <p>Enter this code on OpenAI’s page: <code>{status.login.code}</code></p>}
       <p className="account-note">This page updates when sign-in completes.</p><button className="account-link" disabled={busy} onClick={() => { void perform(async () => { await api("/api/account/cancel", {}); await refresh(); }); }}>Cancel sign-in</button>
     </div> : <>
       <div className="account-connection-status"><span className={connected ? "account-connected-dot" : "account-empty-dot"} /><span>{connected ? `${providerName} is signed in on this computer` : `Connect ${providerName} to continue`}</span>{connected && <button className="account-link" disabled={busy} onClick={() => { void connect(); }}>Change account</button>}</div>
@@ -84,8 +83,8 @@ export default function AccountGate({ children }: { children: ReactNode }) {
       <button className="account-primary" disabled={busy || !connected} onClick={() => { void save(); }}>{busy ? "Connecting…" : editing ? "Save model choice" : "Continue to Appkin Community"}<Icon name="ArrowRight" size={17} /></button>
       <p className="account-note">Your choice applies to new work. Access and usage limits depend on your provider account.</p>
     </>}
-    <details className="account-terminal"><summary>Prefer signing in from the terminal?</summary><p>Run on the computer serving Appkin Community:</p><code>codex login --device-auth</code><button className="account-secondary" disabled={busy} onClick={() => { void perform(async () => { await refresh(); }); }}>Check connection again</button><p>Install the <a href="https://developers.openai.com/codex/cli" target="_blank" rel="noreferrer">official CLI</a> first if needed.</p></details>
-    <p className="account-privacy"><Icon name="ShieldCheck" size={14} /><span>Sign-in is handled by the official CLI on this computer. Appkin Community never asks for your account password. This connection is shared by this local workspace.</span></p>
+    <details className="account-terminal"><summary>Prefer signing in from the terminal?</summary><p>Run on the computer serving Appkin Community:</p><code>codex login</code><button className="account-secondary" disabled={busy} onClick={() => { void perform(async () => { await refresh(); }); }}>Check connection again</button><p>Install the <a href="https://developers.openai.com/codex/cli" target="_blank" rel="noreferrer">official CLI</a> first if needed.</p></details>
+    <p className="account-privacy"><Icon name="ShieldCheck" size={14} /><span>Codex handles sign-in on this computer. Projects in this workspace share the connection.</span></p>
     {editing && <button className="account-link account-disconnect" disabled={busy} onClick={() => { void perform(async () => { await api("/api/account/disconnect", {}); await refresh(); setEditing(false); }); }}>Disconnect from Appkin Community</button>}
   </div>;
   if (legacy) return <>{children}</>;

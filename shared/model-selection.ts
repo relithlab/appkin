@@ -15,7 +15,6 @@ export type LoginAttempt = {
   provider: ModelSelection["provider"];
   status: "starting" | "waiting" | "succeeded" | "failed" | "cancelled";
   url?: string;
-  code?: string;
   message?: string;
 };
 export type AccountStatus = {

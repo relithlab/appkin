@@ -40,7 +40,6 @@
 .account-error { padding: 12px; background: #fff2ee; color: #a33f2d; font-size: 13px; border-radius: 8px; line-height: 1.6; }
 .account-login-progress { border: 1px solid #dce2d5; border-radius: 12px; padding: 18px; font-size: 13px; }
 .account-login-progress .account-primary { margin-top: 15px; }
-.account-login-progress code { font-size: 18px; display: block; padding-top: 10px; letter-spacing: 1px; }
 .account-login-progress form { margin-top: 20px; }
 .account-loading { display: grid; place-content: center; min-height: 100dvh; font-size: 14px; color: #65765c; background: white; }
 .account-control { border: 1px solid #e6e5de; background: #fff; color: #52634b; display: inline-flex; align-items: center; gap: 9px; border-radius: 8px; padding: 9px 12px; font: inherit; font-size: 12px; cursor: pointer; }

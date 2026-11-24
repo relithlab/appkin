@@ -17,8 +17,8 @@ async function accountServer() {
   const directory = await mkdtemp(path.join(tmpdir(), "meld-accounts-test-"));
   let loggedIn = true;
   const children: ReturnType<typeof spawn>[] = [];
-  const service = new AccountService(path.join(directory, "selection.json"), async () => ({ installed: true, loggedIn }), provider => {
-    const child = spawn(process.execPath, ["-e", `console.log('https://auth.openai.com/codex/device'); console.log('ABCD-EFGH'); setTimeout(()=>process.exit(0),250);`], { stdio: ["pipe", "pipe", "pipe"] });
+  const service = new AccountService(path.join(directory, "selection.json"), async () => ({ installed: true, loggedIn }), () => {
+    const child = spawn(process.execPath, ["-e", `console.log('https://auth.openai.com/oauth/authorize?state=test'); console.log('ABCD-EFGH'); setTimeout(()=>process.exit(0),600);`], { stdio: ["pipe", "pipe", "pipe"] });
     children.push(child); return child;
   });
   let handler!: Middleware;
@@ -54,13 +54,20 @@ test("account settings require a real provider connection, reject foreign reques
 test("OpenAI sign-in allows only official URLs, rejects Claude endpoints, and supports cancellation", async ({ request }) => {
   const api = await accountServer();
   try {
-    expect(loginInstructions("codex_cli", "https://auth.openai.com.attacker.test/codex/device TOKEN=secret")).toEqual({});
-    expect(loginInstructions("codex_cli", "https://claude.com/cai/oauth/authorize?state=test")).toEqual({});
+    expect(loginInstructions("https://auth.openai.com.attacker.test/codex/device TOKEN=secret")).toEqual({});
+    expect(loginInstructions("https://claude.com/cai/oauth/authorize?state=test")).toEqual({});
+    expect(loginInstructions("https://auth.openai.com/codex/device ABCD-EFGH")).toEqual({});
+    expect(loginInstructions("https://auth.openai.com/oauth/authorize?state=test\nABCD-EFGH")).toEqual({ url: "https://auth.openai.com/oauth/authorize?state=test" });
     expect((await request.post(api.address + "/api/account/login", { data: { provider: "claude_cli" } })).status()).toBe(400);
     expect((await request.post(api.address + "/api/account/model", { data: { provider: "claude_cli", model: "claude-sonnet-5-5", effort: "medium" } })).status()).toBe(400);
     expect((await request.post(api.address + "/api/account/code", { data: { id: "unused", code: "obsolete-code" } })).status()).toBe(404);
     const started = await (await request.post(api.address + "/api/account/login", { data: { provider: "codex_cli" } })).json();
     expect(started.login.id).toBeTruthy();
+    await expect.poll(async () => {
+      const status = await (await request.get(api.address + "/api/account/status")).json();
+      return status.login.url;
+    }, { intervals: [25, 50, 75] }).toBe("https://auth.openai.com/oauth/authorize?state=test");
+    expect(api.service.login()).not.toHaveProperty("code");
     await expect.poll(async () => (await (await request.get(api.address + "/api/account/status")).json()).login.status).toBe("succeeded");
     const status = await (await request.get(api.address + "/api/account/status")).json();
     expect(Object.keys(status.connections)).toEqual(["codex_cli"]);
@@ -146,4 +153,28 @@ test("mobile login stays readable and sign-in failure can be retried", async ({ 
   await expect(page.getByRole("alert")).toContainText("Install Codex");
   await expect(page.getByRole("button", { name: "Sign in with OpenAI" })).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+
+test("OpenAI sign-in opens the browser authorization and continues after Codex connects", async ({ page }) => {
+  const status = mockAccount();
+  status.connections.codex_cli.loggedIn = false;
+  await page.route("**/api/account/**", async route => {
+    if (route.request().url().endsWith("/login")) {
+      status.login = { id: "login", provider: "codex_cli", status: "waiting", url: "https://auth.openai.com/oauth/authorize?state=test" };
+      await route.fulfill({ json: { login: status.login } });
+    } else {
+      await route.fulfill({ json: status });
+    }
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign in with OpenAI" }).click();
+  const authorization = page.getByRole("link", { name: "Open OpenAI sign-in" });
+  await expect(authorization).toHaveAttribute("href", "https://auth.openai.com/oauth/authorize?state=test");
+  await expect(authorization).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByText("Enter this code", { exact: false })).toHaveCount(0);
+  status.login = { id: "login", provider: "codex_cli", status: "succeeded" };
+  status.connections.codex_cli.loggedIn = true;
+  await expect(page.getByRole("button", { name: "Continue to Appkin Community" })).toBeEnabled();
 });

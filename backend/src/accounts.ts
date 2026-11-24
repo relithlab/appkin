@@ -37,20 +37,20 @@ export async function probeConnection(provider: "codex_cli" | "claude_cli"): Pro
   });
 }
 // Only forward official HTTPS authorization links; never expose raw CLI output.
-export function loginInstructions(provider: Provider, raw: string) {
+export function loginInstructions(raw: string) {
   const plain = raw.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
   const urls = plain.match(/https:\/\/[^\s<>"']+/g) || [];
   const url = urls.find(value => {
     try {
       const parsed = new URL(value);
-      return parsed.protocol === "https:" && !parsed.username && !parsed.password && parsed.hostname === "auth.openai.com" && (parsed.pathname.startsWith("/codex/") || parsed.pathname.startsWith("/oauth/"));
+      return parsed.origin === "https://auth.openai.com" && !parsed.username && !parsed.password && parsed.pathname === "/oauth/authorize";
     } catch { return false; }
   });
-  return { ...(url ? { url } : {}), ...(provider === "codex_cli" && plain.match(/\b[A-Z0-9]{4}-[A-Z0-9]{4,5}\b/) ? { code: plain.match(/\b[A-Z0-9]{4}-[A-Z0-9]{4,5}\b/)![0] } : {}) };
+  return url ? { url } : {};
 }
 export class AccountService {
   private attempt: (LoginAttempt & { child?: ChildProcessWithoutNullStreams; timer?: ReturnType<typeof setTimeout>; output: string }) | null = null;
-  constructor(readonly file: string, readonly probe = probeConnection, readonly launch = (provider: Provider) => spawn(providerCommand(provider), ["login", "--device-auth"], { env: authEnv(), detached: process.platform !== "win32", stdio: ["pipe", "pipe", "pipe"] })) {}
+  constructor(readonly file: string, readonly probe = probeConnection, readonly launch = (provider: Provider) => spawn(providerCommand(provider), ["login"], { env: authEnv(), detached: process.platform !== "win32", stdio: ["pipe", "pipe", "pipe"] })) {}
   async selection(): Promise<ModelSelection | null> {
     try {
       const saved = JSON.parse(await fs.readFile(this.file, "utf8"));
@@ -62,8 +62,8 @@ export class AccountService {
   }
   login(): LoginAttempt | null {
     if (!this.attempt) return null;
-    const { id, provider, status, url, code, message } = this.attempt;
-    return { id, provider, status, ...(url ? { url } : {}), ...(code ? { code } : {}), ...(message ? { message } : {}) };
+    const { id, provider, status, url, message } = this.attempt;
+    return { id, provider, status, ...(url ? { url } : {}), ...(message ? { message } : {}) };
   }
   async status(): Promise<AccountStatus> {
     const [codex, selection] = await Promise.all([this.probe("codex_cli"), this.selection()]);
@@ -95,7 +95,8 @@ export class AccountService {
       if (!["starting", "waiting"].includes(attempt.status)) return;
       if (attempt.output.length > 64000) { attempt.status = "failed"; attempt.message = "Sign-in could not be completed. Try the terminal instructions."; this.stopChild(attempt); return; }
       attempt.output += chunk.toString();
-      Object.assign(attempt, loginInstructions(provider, attempt.output));
+      const complete = attempt.output.slice(0, attempt.output.lastIndexOf("\n") + 1);
+      Object.assign(attempt, loginInstructions(complete));
       if (attempt.url) attempt.status = "waiting";
     };
     child.stdout.on("data", collect); child.stderr.on("data", collect);
@@ -107,7 +108,7 @@ export class AccountService {
       const connected = code === 0 && (await this.probe(provider)).loggedIn;
       if (!["starting", "waiting"].includes(attempt.status)) return;
       attempt.status = connected ? "succeeded" : "failed";
-      delete attempt.url; delete attempt.code;
+      delete attempt.url;
       if (!connected) attempt.message = "Sign-in was not completed. Retry, or sign in from the terminal and check again.";
     });
     return this.login();
@@ -117,7 +118,7 @@ export class AccountService {
     clearTimeout(attempt.timer);
     if (attempt.child?.pid && process.platform !== "win32") { try { process.kill(-attempt.child.pid, "SIGKILL"); } catch { attempt.child.kill("SIGKILL"); } }
     else attempt.child?.kill("SIGKILL");
-    attempt.output = ""; delete attempt.url; delete attempt.code;
+    attempt.output = ""; delete attempt.url;
   }
   async disconnect() { this.cancel(); await fs.rm(this.file, { force: true }); }
   close() { this.cancel(); }
@@ -126,8 +127,8 @@ export function localAccountRequest(request: IncomingMessage) {
   const host = new URL(`http://${request.headers.host || "invalid"}`).hostname;
   const loopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(request.socket.remoteAddress || "");
   if (!loopback || !["localhost", "127.0.0.1", "[::1]"].includes(host)) throw new WorkbenchError("local_only", "Account connections are available only on this computer. Use localhost to connect.", 403);
-  if (request.headers.origin && request.headers.origin !== `http://${request.headers.host}`) throw new WorkbenchError("origin_denied", "Connect your account from Recast’s own browser address.", 403);
-  if (request.headers["sec-fetch-site"] === "cross-site") throw new WorkbenchError("origin_denied", "Use Recast’s own browser address.", 403);
+  if (request.headers.origin && request.headers.origin !== `http://${request.headers.host}`) throw new WorkbenchError("origin_denied", "Connect your account from Appkin Community’s own browser address.", 403);
+  if (request.headers["sec-fetch-site"] === "cross-site") throw new WorkbenchError("origin_denied", "Use Appkin Community’s own browser address.", 403);
 }
 export function accountApi(service: AccountService): ApiPlugin {
   const middleware: import("./http").Middleware = async (request, response, next) => {
