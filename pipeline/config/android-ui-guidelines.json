@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "reviewedAt": "2026-10-26",
+  "sources": [
+    {
+      "id": "mobile",
+      "url": "https://developer.android.com/design/ui/mobile"
+    },
+    {
+      "id": "layout",
+      "url": "https://developer.android.com/design/ui/mobile/guides/layout-and-content/layout-basics"
+    },
+    {
+      "id": "accessibility",
+      "url": "https://developer.android.com/design/ui/mobile/guides/foundations/accessibility"
+    },
+    {
+      "id": "touch",
+      "url": "https://developer.android.com/develop/ui/compose/accessibility/api-defaults"
+    },
+    {
+      "id": "adaptive",
+      "url": "https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes"
+    },
+    {
+      "id": "bars",
+      "url": "https://developer.android.com/design/ui/mobile/guides/foundations/system-bars"
+    },
+    {
+      "id": "back",
+      "url": "https://developer.android.com/design/ui/mobile/guides/patterns/predictive-back"
+    }
+  ],
+  "rules": [
+    {
+      "id": "primary-task",
+      "sourceIds": [
+        "mobile"
+      ],
+      "guidance": "Make the app\u2019s primary task and current state visually dominant. Fit secondary features into the base app\u2019s hierarchy instead of replacing it with repeated generic cards.",
+      "verification": "Compare the main screen and primary action with the approved base mapping."
+    },
+    {
+      "id": "layout-rhythm",
+      "sourceIds": [
+        "layout"
+      ],
+      "guidance": "Use consistent alignment, margins and spacing; group related content. Budget overview and insights must leave useful content visible instead of filling the viewport with summary decoration.",
+      "verification": "Inspect a compact viewport for clipped rows, excessive empty space and oversized summary panels."
+    },
+    {
+      "id": "window-adaptation",
+      "sourceIds": [
+        "adaptive"
+      ],
+      "guidance": "Adapt to the available window width and height, not an isTablet flag or a locked orientation. Compact widths need a coherent single-pane flow; wider windows can add panes without hiding the current task.",
+      "verification": "Check 360dp width, compact landscape height, resizing and a wider window; preserve entered state."
+    },
+    {
+      "id": "touch-targets",
+      "sourceIds": [
+        "touch"
+      ],
+      "guidance": "Keep interactive targets at least 48dp and give neighboring actions adequate separation. A larger clickable parent may provide the target for a small visible icon.",
+      "verification": "Check the actual clickable bounds and enabled parent, not only icon size or the inner text node."
+    },
+    {
+      "id": "text-scaling",
+      "sourceIds": [
+        "accessibility"
+      ],
+      "guidance": "Use a clear type hierarchy and scalable text. Avoid fixed heights that clip enlarged text, labels or values; let important content wrap or scroll.",
+      "verification": "Inspect 200% text scale and long category/task names without hiding primary actions."
+    },
+    {
+      "id": "semantics",
+      "sourceIds": [
+        "touch"
+      ],
+      "guidance": "Use standard components and expose meaningful labels, roles, selected/disabled states and logical focus order. Decorative imagery should not add redundant announcements.",
+      "verification": "Check TalkBack traversal and icon-only controls; ensure content descriptions reflect actual actions."
+    },
+    {
+      "id": "contrast-and-state",
+      "sourceIds": [
+        "accessibility"
+      ],
+      "guidance": "Keep text and controls readable in supported themes. Convey warnings, progress and selection through text or shape as well as color.",
+      "verification": "Inspect foreground/background pairs, enabled/disabled controls and over-budget or timer states."
+    },
+    {
+      "id": "system-insets",
+      "sourceIds": [
+        "bars"
+      ],
+      "guidance": "Handle system bars, cutouts and keyboard insets consistently. Keep text, editable fields and primary controls out of obstructed regions while allowing intentional edge-to-edge backgrounds.",
+      "verification": "Check top/bottom bars and keyboard-open forms for overlap and double padding."
+    },
+    {
+      "id": "navigation-and-back",
+      "sourceIds": [
+        "back"
+      ],
+      "guidance": "Keep destinations and back behavior predictable. Preserve the current draft and scroll position where specified, and explicitly resolve unsaved changes instead of silently losing them.",
+      "verification": "Trace app-bar back, system back, modal dismissal and a cancelled destructive action."
+    },
+    {
+      "id": "material-components",
+      "sourceIds": [
+        "mobile"
+      ],
+      "guidance": "Use suitable stable Material components with the app\u2019s coherent theme, typography and shape roles. Preserve the base\u2019s visual identity while improving usability; do not import its branding or ads.",
+      "verification": "Verify that the app root actually applies its theme and added screens use the same visual system."
+    }
+  ]
+}

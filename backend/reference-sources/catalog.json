@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "reviewedAt": "2026-10-26",
+  "license": {
+    "id": "Apache-2.0",
+    "path": "LICENSE.Apache-2.0.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "url": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "repositories": [
+    {
+      "id": "aosp-deskclock",
+      "repository": "https://android.googlesource.com/platform/packages/apps/DeskClock",
+      "transport": "gitiles",
+      "commit": "04e481f37e0b52b74c5a5c7b78b662d1f94e3478",
+      "files": [
+        {
+          "path": "src/com/android/deskclock/data/Timer.kt",
+          "sha256": "d3254e7bc0987742a251e14ff43bc3fa6d0d2b29ead8838ab3f28318753f7b71",
+          "capabilities": [
+            "timer"
+          ],
+          "spans": [
+            {
+              "anchor": "    val remainingTime: Long\n        get() {",
+              "lines": 17
+            },
+            {
+              "anchor": "fun start(): Timer",
+              "lines": 13
+            }
+          ],
+          "learning": "Compute remaining time from a clock and a saved state transition, rather than accumulating UI ticks.",
+          "adaptation": "Inject clocks for tests; explicitly handle pause, process recreation and reboot. Do not import DeskClock internal Utils or alarm services unless the approved app requires them."
+        },
+        {
+          "path": "src/com/android/deskclock/data/TimerDAO.kt",
+          "sha256": "1b95396b68eab2a47bcf3bfd8b18c8619dbe31b95eddb5856e9aa75718f350a6",
+          "capabilities": [
+            "timer"
+          ],
+          "spans": [
+            {
+              "anchor": "fun getTimers(prefs: SharedPreferences)",
+              "lines": 29
+            }
+          ],
+          "learning": "Reconstruct a timer from stored state, duration, remaining time and clock anchors.",
+          "adaptation": "Adapt the persistence schema to this app. Validate stored values and distinguish process restart from device reboot; this excerpt is not proof of reboot behavior."
+        }
+      ]
+    },
+    {
+      "id": "android-architecture-samples",
+      "repository": "https://github.com/android/architecture-samples",
+      "transport": "github",
+      "commit": "ee66e1526b84c026615df032c705842b7d2a521f",
+      "files": [
+        {
+          "path": "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TaskDao.kt",
+          "sha256": "04c59e0c67b9341ce5e3371086f378bacc88b3179d51c5b72d8767befaf5722c",
+          "capabilities": [
+            "local-crud"
+          ],
+          "spans": [
+            {
+              "anchor": "fun observeAll(): Flow<List<LocalTask>>",
+              "lines": 12
+            },
+            {
+              "anchor": "suspend fun upsert(task: LocalTask)",
+              "lines": 23
+            }
+          ],
+          "learning": "Expose persisted rows as Flow and centralize durable CRUD in a Room DAO.",
+          "adaptation": "Use app-owned entities and lifecycle-aware state. For a ledger, add transaction boundaries, operation IDs and integer cents; the task sample does not supply purchase-preview or accounting logic."
+        }
+      ]
+    },
+    {
+      "id": "android-compose-samples",
+      "repository": "https://github.com/android/compose-samples",
+      "transport": "github",
+      "commit": "25631e8f544a9a1e3f01e296eaf1b4c28428196c",
+      "files": [
+        {
+          "path": "JetNews/app/src/main/java/com/example/jetnews/ui/theme/Theme.kt",
+          "sha256": "2c457b50953410a741663fdc5d25414fd6d84caa14a4eb34780013dc6dc33ba0",
+          "capabilities": [
+            "theme"
+          ],
+          "spans": [
+            {
+              "anchor": "fun JetnewsTheme(",
+              "lines": 26
+            }
+          ],
+          "learning": "Apply one coherent MaterialTheme at the actual root, passing color, shape and typography roles together.",
+          "adaptation": "Preserve the approved base palette. Do not enable dynamic colors unless approved; do not import sample fonts, branding, Navigation 3 or newer dependencies."
+        },
+        {
+          "path": "Jetsnack/app/src/main/java/com/example/jetsnack/ui/home/cart/CartViewModel.kt",
+          "sha256": "02887501c07b80c7419671561499a90835d6389f5bd5874529a6ff6741b7517a",
+          "capabilities": [
+            "purchase-preview"
+          ],
+          "spans": [
+            {
+              "anchor": "private fun updateSnackCount(",
+              "lines": 11
+            }
+          ],
+          "learning": "Use immutable copy/map transformations for a projected collection state.",
+          "adaptation": "This cart updates its own state; it is not a non-destructive ledger sandbox. Keep projected balances separate from persisted records, use integer cents, and record only after explicit idempotent confirmation. Do not copy demo random failures."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.env
+.env.*
+!.env.example
+outputs/
+*.log
+.DS_Store
+
+# Existing local experiments, outputs and workspace instructions.
+/.workspace-archive/
+/AGENTS.md
+/apk-design-mvp/
+/offline-notes-android/
+/demo-video/
+test-results/
+playwright-report/
+
+# Shared device observation locks.
+/pipeline/.locks/
+
+# Local installation and generated artifacts.
+/frontend/.meld-cache/
+/pipeline/.meld-cache/
+/pipeline/tools/
+/pipeline/runs/
+/node_modules/
+**/node_modules/
+*.tsbuildinfo
+*.apk
+*.aab
+*.jks
+*.keystore
+/third_parties/

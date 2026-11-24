@@ -1,0 +1,10 @@
+.relith-brand{display:inline-flex;align-items:center;gap:10px;color:#173e35;letter-spacing:-.8px;line-height:1.05}
+.relith-brand>img{display:block;flex:none;width:38px;height:38px;object-fit:contain}
+.relith-brand .relith-wordmark{display:flex;flex-direction:column;gap:4px;font-size:27px;font-weight:760;color:#173e35}
+.relith-brand .relith-wordmark small{font-size:10px;font-weight:550;letter-spacing:.07em;color:#53685b}
+.studio-logo>.relith-brand:first-child{color:#173e35}
+.studio-footer .relith-brand>img{width:28px;height:28px}
+.studio-footer .relith-wordmark{font-size:20px}
+.account-logo .relith-brand{letter-spacing:-.8px}
+.account-logo .relith-wordmark{color:#173e35}
+@media(max-width:600px){.relith-brand>img{width:32px;height:32px}.relith-brand .relith-wordmark{font-size:24px}}
