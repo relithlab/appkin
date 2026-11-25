@@ -14,13 +14,13 @@
 
 ## Watch the demos
 
-Click either preview to watch the full demo with narration.
+The full walkthroughs loop below. Click either demo to watch with narration.
 
 ### Mina’s Orders
 
 Mina makes cakes to order and wants one place to see what to bake, who’s picking up next, and which deposits have been paid.
 
-[![Animated preview of Mina choosing features and using her bakery app](docs/demos/minas-orders-preview.gif)](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
+[![Full animated walkthrough of Mina choosing features and using her bakery app](docs/demos/minas-orders-preview.gif)](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
 
 [Watch Mina’s Orders · 1:25](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
 
@@ -28,7 +28,7 @@ Mina makes cakes to order and wants one place to see what to bake, who’s picki
 
 An upcoming capital call prompts Alex to build an app that brings his holdings, available cash, and upcoming payments into one view.
 
-[![Animated preview of Alex building an app for his investments and cash flow](docs/demos/aster-invest-preview.gif)](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
+[![Full animated walkthrough of Alex building an app for his investments and cash flow](docs/demos/aster-invest-preview.gif)](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
 
 [Watch Aster Invest · 1:38](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
 
