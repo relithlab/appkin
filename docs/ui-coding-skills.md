@@ -8,7 +8,6 @@ Upstream sources are retained under `backend/skills/upstream`, pinned to android
 
 The registry verifies every file hash and rejects symlink escapes. Each build pins its manifest in `coding-skills.json`; resuming that build with changed skills fails explicitly. Build reports carry the fingerprint, source revision and toolchain. Rule loading adds no model round trip or network fetch.
 
-`MELD_PROJECT_EXAMPLE` selects a delivered project for the homepage. Opening it reuses its saved design, APK and validation reports. Reference screenshots and generated-app captures retain their source labels.
 
 Initial and repair plans receive bounded semantic validation before source generation. The worker records feedback, allows up to three correction attempts and checkpoints the validated manifest before generating modules.
 

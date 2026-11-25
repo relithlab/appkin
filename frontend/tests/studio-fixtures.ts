@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { projectServer } from "../../frontend/tests/project-fixtures";
 import { workflowApi, Handoff, importSelection } from "../server/workflow";
-import { SignalsStore } from "../server/signals";
+import { SignalsStore } from "../../backend/src/adapters/signals";
 import { marketResult } from "./market-data";
 import type { UserDocument, Project } from "../src/workflow";
 import type { Middleware } from "../../backend/src/http";

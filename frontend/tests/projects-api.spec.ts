@@ -4,7 +4,7 @@ import path from "node:path";
 import { mkdir } from "node:fs/promises";
 import { write, json, semanticHash, fileSha } from "../../pipeline/dist/src/integration.js";
 import { ProjectService } from "../../backend/src/projects";
-import { projectServer, idea, zipApk } from "./project-fixtures";
+import { projectServer, idea, zipApk, exampleProject } from "./project-fixtures";
 import type { ProjectTestServer } from "./project-fixtures";
 import type { Project, Job } from "../../shared/contracts";
 
@@ -14,7 +14,7 @@ async function call<T>(api: ProjectTestServer, suffix: string, body?: unknown, m
 }
 async function wait(api: ProjectTestServer, job: Job) { await expect.poll(async () => (await call<Job>(api, `/api/jobs/${job.id}`)).status, { timeout: 15000 }).not.toMatch(/^(queued|running)$/); return call<Job>(api, `/api/jobs/${job.id}`); }
 const action = (p: Project) => ({ requestKey: randomUUID(), expectedVersion: p.version });
-async function create(api: ProjectTestServer, example = false) { return call<Project>(api, "/api/projects", { requestKey: randomUUID(), brief: idea, ...(example ? { exampleId: "notes" } : {}) }); }
+async function create(api: ProjectTestServer, example = false) { return example ? exampleProject(api) : call<Project>(api, "/api/projects", { requestKey: randomUUID(), brief: idea }); }
 test("server-owned profiles persist, reject stale updates and deduplicate retries", async () => {
   const api = await projectServer();
   try {
@@ -29,7 +29,7 @@ test("server-owned profiles persist, reject stale updates and deduplicate retrie
 test("changes are public proposals, selected confirmation preserves the source and supports restore", async () => {
   const api = await projectServer();
   try {
-    let p = await create(api, true); const original = p.currentDesignRevision!; const source = await api.designs.get("notes");
+    let p = await create(api, true); const original = p.currentDesignRevision!, designId = p.designId!; const source = await api.designs.get(designId, original);
     await wait(api, await call<Job>(api, `/api/projects/${p.id}/changes`, { ...action(p), baseRevision: original, text: "change", edits: [] }));
     p = await call<Project>(api, `/api/projects/${p.id}`); expect(p.currentDesignRevision).toBe(original);
     if (p.pendingDecision?.kind !== "design_changes") throw new Error("Missing proposal");
@@ -37,7 +37,7 @@ test("changes are public proposals, selected confirmation preserves the source a
     const body = { ...action(p), baseRevision: original, selectedChangeIds: ["change-color"] }, route = `/api/projects/${p.id}/decisions/${p.pendingDecision.id}/confirm`;
     const confirmed = await call<Job>(api, route, body); await wait(api, confirmed); expect((await call<Job>(api, route, body)).id).toBe(confirmed.id);
     p = await call<Project>(api, `/api/projects/${p.id}`); const input: any = await call(api, `/api/projects/${p.id}/build-input`);
-    expect(input.developer_design.visual.colors[0].value).toBe("#246B4A"); expect(input.developer_design.features[0].title).toBe("Write notes"); expect((await api.designs.get("notes")).revision).toBe(source.revision);
+    expect(input.developer_design.visual.colors[0].value).toBe("#246B4A"); expect(input.developer_design.features[0].title).toBe("Write notes"); expect((await api.designs.get(designId, original)).document).toEqual(source.document);
     await wait(api, await call<Job>(api, `/api/projects/${p.id}/restore`, { ...action(p), baseRevision: p.currentDesignRevision, targetRevision: original }));
     p = await call<Project>(api, `/api/projects/${p.id}`); expect(p.currentDesignRevision).not.toBe(original); expect((await api.service.buildInput(p.id)).developer_design.visual.colors[0].value).toBe("#315DA8");
   } finally { await api.close(); }

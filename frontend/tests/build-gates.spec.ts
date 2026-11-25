@@ -4,13 +4,13 @@ import { randomUUID } from 'node:crypto';
 import { cp, readFile, writeFile, rm } from 'node:fs/promises';
 import { androidBuildRunner, hasForbiddenSourceOperation } from '../../backend/src/build';
 import { exists, json, pipelineRoot, write, fileSha } from '../../pipeline/dist/src/integration.js';
-import { projectServer, idea } from './project-fixtures';
+import { projectServer, idea, exampleProject } from './project-fixtures';
 
 // Synthetic external-tool fixtures establish orchestration and recovery only.
 // Real compilation, model review and device behavior are checked by live runs.
 async function fixture(runtimeFailure = false) {
   const api = await projectServer();
-  const project = await api.service.create({ requestKey: randomUUID(), brief: idea, exampleId: 'notes' });
+  const project = await exampleProject(api, idea);
   const revision = project.currentDesignRevision!, designHash = 'a'.repeat(64);
   const previousId = `job-${randomUUID()}`, directory = path.join(api.root, 'builds', `job-${randomUUID()}`);
   const previous = path.join(path.dirname(directory), previousId);

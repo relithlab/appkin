@@ -3,9 +3,9 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { projectServer } from "../../frontend/tests/project-fixtures";
+import { projectServer, exampleProject } from "../../frontend/tests/project-fixtures";
 import { workflowApi, Handoff, importSelection } from "../server/workflow";
-import { SignalsStore } from "../server/signals";
+import { SignalsStore } from "../../backend/src/adapters/signals";
 import { marketResult } from "./market-data";
 import type { UserDocument, Project } from "../src/workflow";
 import type { Middleware } from "../../backend/src/http";
@@ -55,7 +55,7 @@ test("reference edits keep the saved project and design history, reject stale ve
   const api = await integrated();
   try {
     const body = Handoff.parse({ ...handoffBody({ ...api.draft, baseAppId: "com.example.notes" }), requestKey: randomUUID() });
-    const old = await api.service.create({ requestKey: randomUUID(), brief: body.brief, exampleId: "notes" });
+    const old = await exampleProject(api, body.brief);
     const updatedBody = Handoff.parse({ ...body, projectId: old.id, expectedVersion: old.version, brief: { ...body.brief, name: "Study Notes", input: "Revised student notebook" }, customFeatures: [{ id: "custom-pin", name: "Pin notes", description: "Pin one note locally." }] });
     const updated = await importSelection(api.service, api.signals, updatedBody);
     expect(updated.id).toBe(old.id); expect(updated.currentDesignRevision).toBe(old.currentDesignRevision);

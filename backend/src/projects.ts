@@ -14,7 +14,7 @@ import type { Project, Job, ChangeProposal, Build } from "../../shared/contracts
 
 const key = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/);
 export const BriefInput = z.object({ visualDesign: VisualDesignReference.optional(), name: z.string().max(60).default(""), input: z.string().trim().min(1).max(6000), audience: z.string().max(600).default(""), purpose: z.string().max(600).default(""), goal: z.string().max(600).default(""), style: z.enum(["warm", "sage", "ink"]).default("warm"), domains: z.array(z.string().trim().min(1).max(48)).max(8).default([]), coreTasks: z.array(z.string().trim().min(1).max(80)).min(1).max(12).optional(), requiredStates: z.array(z.enum(["normal", "empty", "no_results", "error", "delete_confirmation", "unsaved_changes"])).min(1).max(6).optional() }).strict();
-export const CreateProject = z.object({ requestKey: key, brief: BriefInput, exampleId: key.optional() }).strict();
+export const CreateProject = z.object({ requestKey: key, brief: BriefInput }).strict();
 export const FeaturePreferences = z.object({ baseAppId: z.string().min(1).max(240).optional(), selections: z.record(z.string().min(1).max(240), z.array(z.string().min(1).max(240)).max(20)), customRequests: z.array(z.object({ id: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,239}$/), name: z.string().trim().min(1).max(120), description: z.string().max(1000) }).strict()).max(20) }).strict();
 export const PatchProject = z.object({ expectedVersion: z.number().int().positive(), visualDesign: VisualDesignReference.optional(), brief: BriefInput.optional(), featurePreferences: FeaturePreferences.optional() }).strict();
 export const Action = z.object({ requestKey: key, expectedVersion: z.number().int().positive() }).strict();
@@ -25,7 +25,7 @@ export const OutlinePatch = z.object({ expectedVersion: z.number().int().positiv
 export const BuildAction = Action.extend({ revision: key, feedback: z.object({ buildId: key, description: z.string().trim().min(1).max(3000) }).strict().optional() });
 type StoredJob = Job & { worker?: WorkerOwner; projectVersion: number; request: Record<string, unknown>; signature: string; pipelineJobId?: string };
 export type BuildRunner = (input: { project: Project; revision: string; design: unknown; designHash: string; directory: string; progress: (phase: string) => Promise<void> }) => Promise<Omit<Build, "id" | "revision" | "designHash" | "status">>;
-export type ProjectOptions = { directory: string; designs: DesignService; signals: SignalsStore; pipeline: PipelineOptions; highLevel?: HighLevelRunner; build?: BuildRunner; exampleId?: string; featuredProjectId?: string; featuredProjectIds?: string[] };
+export type ProjectOptions = { directory: string; designs: DesignService; signals: SignalsStore; pipeline: PipelineOptions; highLevel?: HighLevelRunner; build?: BuildRunner };
 const publicProposal = (proposal: Awaited<ReturnType<DesignService["createProposal"]>>): ChangeProposal => ({ id: proposal.id, base_revision: proposal.base_revision, request_text: proposal.request_text, plan: { ...proposal.plan, changes: proposal.plan.changes.map(({ operations: _operations, ...change }) => change) } });
 const publicDesign = (view: Awaited<ReturnType<DesignService["get"]>>, projectId: string) => ({ ...view, artifacts: view.artifacts.map(artifact => ({ ...artifact, url: `/api/projects/${projectId}/artifacts/${view.revision}/${encodeURIComponent(artifact.name)}` })) });
 
@@ -75,22 +75,6 @@ export class ProjectService {
     const project = await this.raw(id), ids = [...new Set([project.designId, ...(project.designHistory || []).map(item => item.designId)].filter((id): id is string => Boolean(id)))];
     return (await Promise.all(ids.map(async designId => (await this.options.designs.revisions(designId)).map(record => ({ ...record, designId }))))).flat().sort((a, b) => a.created_at.localeCompare(b.created_at));
   }
-  async featuredExample(id = this.options.featuredProjectId) {
-    if (!id) return null;
-    try {
-      const project = await this.raw(id), build = project.latestBuild;
-      if (project.needsDesign || build?.status !== "succeeded" || build.revision !== project.currentDesignRevision || !build.validation?.build || !build.validation.unitTests || !build.validation.lint) return null;
-      const apk = build.artifacts.find(artifact => artifact.name === "app.apk");
-      if (!apk || !await exists(path.join(this.options.directory, "builds", build.id, "artifacts", "app.apk"))) return null;
-      const base = Object.values(project.references).flatMap(scan => scan.apps).find(app => app.appId === project.featurePreferences.baseAppId);
-      return { id: project.id, name: project.brief.name, summary: project.brief.purpose || project.brief.input, baseAppName: base?.title || null };
-    } catch { return null; }
-  }
-  async featuredExamples() {
-    const ids = [...new Set([this.options.featuredProjectId, ...(this.options.featuredProjectIds || [])].filter((id): id is string => Boolean(id)))].slice(0, 8);
-    const examples = await Promise.all(ids.map(id => this.featuredExample(id)));
-    return examples.filter((example): example is NonNullable<typeof example> => example !== null);
-  }
   async list() {
     const dir = path.join(this.options.directory, "projects"); await fs.mkdir(dir, { recursive: true });
     return (await Promise.all((await fs.readdir(dir)).filter(n => /^project-[a-f\d-]{36}\.json$/.test(n)).map(n => this.raw(n.slice(0, -5))))).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(p => ({ id: p.id, name: p.brief.name || "Your app", input: p.brief.input, updatedAt: p.updatedAt }));
@@ -114,21 +98,7 @@ export class ProjectService {
       if (index[input.requestKey]) { if (index[input.requestKey].signature !== signature) throw new WorkbenchError("idempotency_conflict", "This request key was used for another project.", 409); return this.get(index[input.requestKey].id); }
       const time = new Date().toISOString(), id = `project-${randomUUID()}`;
       const project: Project = { id, version: 1, createdAt: time, updatedAt: time, brief: input.brief, references: {}, featurePreferences: { selections: {}, customRequests: [] }, designId: null, currentDesignRevision: null, approvedRevision: null, pendingDecision: null, activeJobId: null, latestBuild: null, needsResearch: true, needsDesign: true };
-      if (input.exampleId) {
-        if (input.exampleId !== this.options.exampleId) throw new WorkbenchError("invalid_example", "Choose an available example.");
-        const original = await this.options.designs.store.revision(input.exampleId); await this.options.designs.store.source(input.exampleId);
-        const designId = `design-${randomUUID()}`, dir = this.options.designs.store.directory(designId);
-        await fs.mkdir(dir, { recursive: true });
-        await fs.cp(path.join(this.options.designs.store.directory(input.exampleId), "source"), path.join(dir, "source"), { recursive: true });
-        await fs.cp(path.join(this.options.designs.store.directory(input.exampleId), "revisions"), path.join(dir, "revisions"), { recursive: true });
-        await fs.copyFile(path.join(this.options.designs.store.directory(input.exampleId), "settings.json"), path.join(dir, "settings.json"));
-        await write(path.join(dir, "manifest.json"), { ...original.manifest, id: designId, receipts: {} });
-        await write(path.join(dir, "project-owner.json"), { projectId: id });
-        project.designId = designId; project.currentDesignRevision = original.record.id; project.needsResearch = false; project.needsDesign = false;
-        project.brief = { ...project.brief, name: original.document.title.slice(0, 60), purpose: original.document.summary.slice(0, 600), audience: original.document.audience.slice(0, 600) };
-        await write(path.join(dir, "example-origin.json"), { sourceDesignId: input.exampleId, sourceRevision: original.record.id, classification: "Imported example; separate from fresh market research" });
-      }
-      await this.snapshotProfile(project); await write(this.projectFile(id), project); index[input.requestKey] = { id, signature }; await write(indexFile, index); return this.get(id);
+      await write(this.projectFile(id), project); index[input.requestKey] = { id, signature }; await write(indexFile, index); return this.get(id);
     }, 2000);
   }
   async patch(id: string, input: z.infer<typeof PatchProject>) {

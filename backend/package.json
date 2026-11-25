@@ -4,7 +4,6 @@
   "type": "module",
   "scripts": {
     "dev": "node --import ../pipeline/node_modules/tsx/dist/loader.mjs src/server.ts",
-    "typecheck": "../frontend/node_modules/.bin/tsc -p tsconfig.json",
-    "benchmark:visual": "node --import ../pipeline/node_modules/tsx/dist/loader.mjs scripts/benchmark-visual-designs.ts"
+    "typecheck": "../frontend/node_modules/.bin/tsc -p tsconfig.json"
   }
 }

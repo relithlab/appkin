@@ -19,18 +19,3 @@ The HTTP API supports asynchronous creation (`POST /api/visual-designs`), status
 ## Verification
 
 A live study-timer case generated a green first version and edited it to navy, then confirmed and verified the PNG hash. Service tests cover history, idempotency, recovery and image integrity. Browser tests cover previews, text edits, version selection and discovery handoff. APK screenshot comparisons run in the [concept-fidelity gate](concept-fidelity.md).
-
-## Preview latency
-
-The image worker uses a short, direct prompt and low reasoning, while the browser polls every 500 ms. `generation.json` records CLI thread startup, turn startup, generated-file write and turn completion times. The benchmark records successful browser-visible PNG delivery separately from file-write timings.
-
-Fresh-request measurements on 2026-10-26 recorded portrait drafts at 25.7–28.0 seconds across the tested configurations. A production-browser check acknowledged a request in 0.86 seconds and displayed the decoded image in 34.8 seconds. During generation, the UI keeps the prior image visible and shows an activity bar with elapsed seconds. After 35 seconds, the status reports that generation is continuing.
-
-Reproduce the end-to-end HTTP check with the local site running and Codex connected:
-
-```bash
-cd backend
-npm run benchmark:visual -- --count 3
-```
-
-This creates real images using the workspace's Codex usage. The command records fresh request acknowledgement and successful PNG download time, and exits nonzero if any generated image exceeds the configured target (30 seconds by default). Each measurement uses a fresh request and a downloaded PNG.

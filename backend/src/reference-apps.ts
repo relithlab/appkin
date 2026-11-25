@@ -62,7 +62,7 @@ export function referenceAppsApi(env: Record<string, string | undefined>, fronte
       const { appId } = Selection.parse(await readBody(req));
       const listing = Listing.nullable().parse(await readListing("listing", appId, controller.signal));
       if (!listing || listing.appId !== appId) throw new WorkbenchError("listing_not_found", "That Google Play listing is unavailable.", 404);
-      const { features: summaries } = await features.extract(REFERENCE_DOMAIN, [{ app_id: appId, title: listing.title, summary: listing.summary, description: listing.description }], false, controller.signal);
+      const { features: summaries } = await features.extract(REFERENCE_DOMAIN, { app_id: appId, title: listing.title, summary: listing.summary, description: listing.description }, false, controller.signal);
       const generatedAt = summaries[appId].generatedAt;
       const app: MarketApp = { ...listing, provenance: "user_listing", rank: 1, score: 0, storeCategory: REFERENCE_DOMAIN, genreId: null, rating: null, ratings: 0, installs: 0, offersIap: false, containsAds: false, price: 0, currency: null, components: {}, recentReviews: 0, storeUrl: `https://play.google.com/store/apps/details?id=${encodeURIComponent(appId)}`, listedFeatures: summaries[appId] };
       const record: MarketResult = { domain: REFERENCE_DOMAIN, category: REFERENCE_DOMAIN, genreId: null, queries: [], country: "us", language: "en", status: "complete", generatedAt, apps: [app], warnings: [], candidates: 1, ranked: 0, failedRequests: 0, windowDays: 0 };

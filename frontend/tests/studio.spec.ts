@@ -1,3 +1,4 @@
+import { exampleProject } from "./project-fixtures";
 import { test, expect } from "./fixtures";
 import type { Page } from "@playwright/test";
 import { integrated } from "./studio-fixtures";
@@ -28,7 +29,7 @@ test("a failed outline keeps imported selections and retries after reload", asyn
 test("a failed repair never presents an older download as the current build and can be rebuilt", async ({ page }) => {
   const server = await integrated();
   try {
-    let project = await server.service.create({ requestKey: randomUUID(), brief: { name: "Notes", input: "An offline notes app", audience: "Students", purpose: "Save notes", goal: "Study", domains: ["Notes & lists"], style: "warm" }, exampleId: "notes" });
+    let project = await exampleProject(server, { name: "Notes", input: "An offline notes app", audience: "Students", purpose: "Save notes", goal: "Study", domains: ["Notes & lists"], style: "warm" });
     await server.service.build(project.id, { requestKey: randomUUID(), expectedVersion: project.version, revision: project.currentDesignRevision! }); await server.service.idle();
     project = await server.service.get(project.id);
     const delivered = project.latestBuild!, worker = server.options.build!;

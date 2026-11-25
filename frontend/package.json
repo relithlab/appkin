@@ -10,7 +10,6 @@
     "test": "playwright test",
     "setup:market": "bash scripts/setup-market.sh",
     "setup:design": "bash scripts/setup-design.sh",
-    "setup:analysis": "bash scripts/setup-analysis.sh",
     "predev": "npm run setup:design",
     "prebuild": "npm run setup:design",
     "prepreview": "npm run setup:design",

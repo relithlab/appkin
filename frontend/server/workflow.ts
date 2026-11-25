@@ -5,9 +5,9 @@ import { ProjectService, BriefInput } from "../../backend/src/projects";
 import { projectsMiddleware, projectOptionsFromEnv, defaultAvailability } from "../../backend/src/api";
 import { readBody, send } from "../../backend/src/http";
 import { z, WorkbenchError, withLock, semanticHash, exists, json, write } from "../../pipeline/dist/src/integration.js";
-import { SignalsStore } from "./signals";
+import { SignalsStore } from "../../backend/src/adapters/signals";
 import { listedFeatureChoices } from "../../shared/market";
-import type { ApiPlugin } from "./design-http";
+import type { ApiPlugin } from "../../backend/src/http";
 
 const Feature = z.object({ id: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,239}$/), name: z.string().trim().min(1).max(120), description: z.string().max(1000) }).strict();
 export const Handoff = z.object({ requestKey: z.string().uuid(), projectId: z.string().regex(/^project-[a-f\d-]{36}$/).optional(), expectedVersion: z.number().int().positive().optional(), baseAppId: z.string().min(1).max(240).optional(), brief: BriefInput, scanIds: z.array(z.string().regex(/^scan-[a-f\d]{64}$/)).max(5), references: z.array(z.object({ appId: z.string().regex(/^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/), features: z.array(Feature).max(6) }).strict()).max(5), customFeatures: z.array(Feature).max(20).optional() }).strict().refine(input => {

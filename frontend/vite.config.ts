@@ -5,7 +5,7 @@ import { visualDesignApi, VisualDesignService } from "../backend/src/visual-desi
 import { accountApi, AccountService } from "../backend/src/accounts";
 import { workflowApi } from "./server/workflow";
 import path from "node:path";
-import { SignalsStore } from "./server/signals";
+import { SignalsStore } from "../backend/src/adapters/signals";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 export default defineConfig(({ mode }) => {

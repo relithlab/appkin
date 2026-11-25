@@ -33,7 +33,6 @@ export async function notebookFixture(dir: string) {
 }
 export async function projectServer({ buildFailure = false, buildPreview = false, highLevel }: { buildFailure?: boolean; buildPreview?: boolean; highLevel?: HighLevelRunner } = {}) {
   const root = await mkdtemp(path.join(tmpdir(), "meld-project-test-")), model = new ProjectModel(), designs = new DesignService(pipelineRoot, path.join(root, "designs"), model), signals = new SignalsStore(path.join(root, "signals"));
-  await notebookFixture(path.join(root, "example")); await designs.initialize("notes", path.join(root, "example"), {});
   let analysisCalls = 0, buildCalls = 0;
   const build: BuildRunner = async input => {
     buildCalls++; if (buildFailure) throw new Error("Synthetic build failure");
@@ -44,7 +43,7 @@ export async function projectServer({ buildFailure = false, buildPreview = false
     await write(path.join(input.directory, "artifacts.json"), metadata);
     return buildPreview ? { outcome: "preview", artifacts: metadata } : { outcome: "verified", artifacts: metadata, validation: { build: true, unitTests: true, lint: true, runtimeVerified: false, limitations: ["Synthetic worker fixture, not Android compilation or runtime evidence."] } };
   };
-  const options: ProjectOptions = { directory: path.join(root, "workflow"), designs, signals, exampleId: "notes", build, highLevel,
+  const options: ProjectOptions = { directory: path.join(root, "workflow"), designs, signals, build, highLevel,
     pipeline: { directory: path.join(root, "pipeline"), runner: async task => {
       analysisCalls++;
       const suppliedBrief = await json(task.brief);
@@ -67,6 +66,24 @@ export async function listingProject(api: ProjectTestServer, brief = idea, withR
   await api.service.mutate(project.id, saved => {
     saved.needsResearch = false;
     if (listing) saved.references[listing.domain] = listing;
+  }, project.version);
+  return api.service.get(project.id);
+}
+
+export async function exampleProject(api: ProjectTestServer, brief = idea) {
+  const project = await api.service.create({ requestKey: crypto.randomUUID(), brief });
+  const source = path.join(api.root, "examples", project.id);
+  await notebookFixture(source);
+  const designId = `design-${crypto.randomUUID()}`;
+  const view = await api.designs.initialize(designId, source, {});
+  await write(path.join(api.designs.store.directory(designId), "project-owner.json"), { projectId: project.id });
+  await api.service.mutate(project.id, async saved => {
+    saved.designId = designId;
+    saved.currentDesignRevision = view.revision;
+    saved.needsResearch = false;
+    saved.needsDesign = false;
+    saved.brief = { ...saved.brief, name: view.document.title, purpose: view.document.summary, audience: view.document.audience };
+    await api.service.snapshotProfile(saved);
   }, project.version);
   return api.service.get(project.id);
 }

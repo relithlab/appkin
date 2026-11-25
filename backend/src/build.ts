@@ -119,7 +119,7 @@ async function nativeCheck(config: NonNullable<AndroidEnvironment["nativeSmoke"]
 async function nativeReviewScreens(config: NonNullable<AndroidEnvironment["nativeSmoke"]>, directory: string, round: number) {
   const root = path.join(config.output, path.basename(directory), `round-${round}`);
   const names = (await fs.readdir(root)).filter(name => /^[a-zA-Z0-9_-]+\.png$/.test(name)).sort();
-  const preferred = ["home-ready.png", "session-completed.png", "forest-earned-tree.png", "stats-week.png"];
+  const preferred = ["home-ready.png"];
   const selected = [...new Set([...preferred.filter(name => names.includes(name)), ...names])].slice(0, 4);
   return Promise.all(selected.map(async name => {
     const file = path.join(root, name), stat = await fs.lstat(file);

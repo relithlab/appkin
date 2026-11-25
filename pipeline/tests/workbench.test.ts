@@ -4,7 +4,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { DesignService } from '../src/workbench/service.js';
-import { DesignJobs } from '../src/workbench/jobs.js';
 import { applyOperations, planErrors, selectedOperations } from '../src/workbench/changes.js';
 import { designErrors, readableErrors, semanticHash, paletteErrors } from '../src/workbench/validation.js';
 
@@ -133,17 +132,6 @@ describe('interactive design boundaries and revision safety (synthetic models)',
     await fs.appendFile(path.join(service.store.directory('notes'), 'proposals', `${proposed.id}.json`), '\n');
     await expect(service.apply('notes', proposed.id, { base_revision: initial.revision, idempotency_key: randomUUID(), selected_change_ids: ['change-color'] })).rejects.toThrow('建议发生变化');
     expect((await service.get('notes')).revision).toBe(initial.revision);
-  });
-  it('recovers a committed job after interruption without another apply', async () => {
-    const p = await service.createProposal('notes', request()); const apply = { base_revision: initial.revision, idempotency_key: randomUUID(), selected_change_ids: ['change-title'] };
-    const result = await service.apply('notes', p.id, apply); const jobs = new DesignJobs(service); const id = `job-${randomUUID()}`;
-    await write(jobs.file(id), { id, design_id: 'notes', kind: 'apply', change_id: p.id, request: apply, signature: 'fixture', status: 'running', created_at: '', updated_at: '' });
-    await jobs.recover(); expect((await jobs.get(id)).status).toBe('succeeded'); expect((await jobs.get(id)).result.revision).toBe(result.revision); expect(await service.revisions('notes')).toHaveLength(2);
-  });
-  it('marks an unfinished job interrupted without changing the design', async () => {
-    const jobs = new DesignJobs(service); const id = `job-${randomUUID()}`;
-    await write(jobs.file(id), { id, design_id: 'notes', kind: 'propose', request: request(), signature: 'fixture', status: 'running', created_at: '', updated_at: '' });
-    await jobs.recover(); expect((await jobs.get(id)).error?.code).toBe('interrupted'); expect((await service.get('notes')).revision).toBe(initial.revision);
   });
   it('escapes model text in exported HTML', async () => {
     model.plan.changes[0].operations = [op('feature', 'feature-write', 'title', '<img src=x onerror=alert(1)>')];

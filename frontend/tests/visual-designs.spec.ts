@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { VisualDesignService } from '../../backend/src/visual-designs';
-import { projectServer, idea, listingProject } from './project-fixtures';
+import { projectServer, idea, listingProject, exampleProject } from './project-fixtures';
 import type { UserDocument } from '../../shared/contracts';
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9AAAAABJRU5ErkJggg==', 'base64');
 async function finish(service: VisualDesignService, id: string) { let record = await service.get(id); for (let i = 0; i < 100 && record.status === 'running'; i++) { await new Promise(r => setTimeout(r, 10)); record = await service.get(id); } return record; }
@@ -13,7 +13,7 @@ test('a changed approved preview reaches the next build without mutating the sav
   const fixture = await projectServer(); let generation = 0;
   const visuals = new VisualDesignService(path.join(fixture.root, 'visual-designs'), async () => ({ bytes: Buffer.concat([png, Buffer.from(String(generation++))]) }));
   try {
-    let p = await fixture.service.create({ requestKey: randomUUID(), brief: idea, exampleId: 'notes' });
+    let p = await exampleProject(fixture, idea);
     const before = await fixture.service.buildInput(p.id);
     const first = await finish(visuals, (await visuals.start({ requestKey: randomUUID(), prompt: 'First target' })).id); await visuals.approve(first.id);
     const ref = { id: first.id, sha256: first.history.at(-1)!.sha256 };

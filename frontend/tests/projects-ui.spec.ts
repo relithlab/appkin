@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
 import { fileSha } from "../../pipeline/dist/src/integration.js";
-import { projectServer, idea } from "./project-fixtures";
+import { projectServer, idea, exampleProject } from "./project-fixtures";
 import type { ProjectTestServer } from "./project-fixtures";
 
 async function connect(page: Page, api: ProjectTestServer) {
@@ -37,14 +37,14 @@ async function disconnect(page: Page, api: ProjectTestServer) {
   await api.close();
 }
 async function example(page: Page, api: ProjectTestServer) {
-  const saved = await api.service.create({ requestKey: randomUUID(), brief: idea, exampleId: "notes" });
+  const saved = await exampleProject(api, idea);
   await page.goto(`/?project=${saved.id}`);
   await expect(page.getByRole("heading", { name: "Your app, in plain language." })).toBeVisible({ timeout: 20000 });
 }
 test("the current build preview shows its own screen and APK without verification diagnostics", async ({ page }) => {
   const api = await projectServer({ buildPreview: true });
   try {
-    let project = await api.service.create({ requestKey: randomUUID(), brief: idea, exampleId: "notes" });
+    let project = await exampleProject(api, idea);
     await api.service.build(project.id, { requestKey: randomUUID(), expectedVersion: project.version, revision: project.currentDesignRevision! });
     await api.service.idle(); project = await api.service.get(project.id);
     expect(project.latestBuild?.status).toBe("preview");

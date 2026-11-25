@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 const parent = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const pipelineRoot = path.basename(parent) === 'dist' ? path.dirname(parent) : parent;
 export { DesignService } from './workbench/service.js';
-export { DesignJobs } from './workbench/jobs.js';
 export { ChangeRequest, ApplyRequest, RestoreRequest, Reference, RevisionData, UserDocument } from './workbench/schemas.js';
 export { WorkbenchError, semanticHash } from './workbench/validation.js';
 export { acquireLock, withLock } from './workbench/store.js';
