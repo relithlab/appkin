@@ -1,8 +1,6 @@
-<p><img src="../frontend/public/favicon.svg" width="44" alt="Appkin" /></p>
-
 # Design pipeline
 
-Source-only port of the existing APK analysis pipeline and interactive document core. No APKs, credentials, reference-app source, original run artifacts or standalone frontend are bundled. Recast’s React frontend and local API integrate this package through its compiled `integration` entry point.
+This package turns an approved Appkin Community outline into a detailed Android design. It validates the design, saves editable revisions, and supplies the approved revision to the APK build worker. The workspace starts the pipeline after the user approves the outline.
 
 ```bash
 npm ci
@@ -10,14 +8,4 @@ npm run build
 npm test
 ```
 
-Set up the pinned REA/JADX/Apktool installation with `JAVA_HOME` and `npm run setup`, or use `MELD_PIPELINE_TOOL_ROOT` for an existing installation. Analyze one to five actual standalone APKs:
-
-```bash
-npm run mvp -- run --apks a.apk b.apk c.apk d.apk e.apk \
-  --brief config/brief.notes.json --config config/runtime.pipeline.json
-npm run mvp -- resume --run runs/<id>
-```
-
-The market adapter also supplies `--market-input <file>` and an explicit new run directory. It verifies package identities and expected hashes; the backend acquisition service supplies cached reference APKs. Saved inputs include listing snapshots and retained APK evidence. Original interrupted stages resume with the existing engine’s fingerprint checks.
-
-`src/workbench/` manages readable projections, proposal operations, validation, hashes, transactions, reviews and history. It exposes no separate product UI or standalone web server. See [the integration guide](../docs/design-doc-interaction.md) for APIs, Notes import and the app-generation boundary.
+The pipeline reads the approved outline, selected listing context, and approved visual concept when present. Draft generation, review, and repair checkpoints are saved with the project. See the [project workflow guide](../docs/project-workflow.md) for the Community API and Android build setup.

@@ -1,7 +1,7 @@
-import { apps as sampleApps, domains, featureById } from "./catalog";
+import { domains, featureById } from "./catalog";
 import type { Feature, ReferenceApp } from "./catalog";
 
-// One ranked app from the local market-signal scanner (third_parties/new_app_agent),
+// Older listing records retain their original numeric fields for saved projects,
 // normalized by the local server. Values are public Google Play snapshots.
 export type MarketApp = {
   provenance?: "curated_apk" | "user_listing";
@@ -60,57 +60,13 @@ export type MarketResult = {
   windowDays: number;
 };
 
-// How each suggested domain becomes a scanner request. Custom domains are
-// sent as a plain Google Play search topic.
-export const domainScans: Record<string, { genreId: string; queries: string[] }> =
-  {
-    "Notes & lists": { genreId: "PRODUCTIVITY", queries: ["offline notepad", "simple checklist", "plain text notes"] },
-    "Focus & habits": { genreId: "PRODUCTIVITY", queries: ["pomodoro timer", "offline habit tracker", "simple focus timer"] },
-    "Journals & diaries": { genreId: "LIFESTYLE", queries: ["offline diary", "private journal", "simple diary"] },
-    Flashcards: { genreId: "EDUCATION", queries: ["offline flashcards", "make your own flashcards", "simple flashcards"] },
-    "Reading lists": { genreId: "BOOKS_AND_REFERENCE", queries: ["offline book tracker", "reading list", "reading log"] },
-    "Counters & tallies": { genreId: "TOOLS", queries: ["simple tally counter", "offline counter", "multi counter"] },
-    Productivity: {
-      genreId: "PRODUCTIVITY",
-      queries: ["to do list", "notes", "focus timer"],
-    },
-    Wellness: {
-      genreId: "HEALTH_AND_FITNESS",
-      queries: ["meditation", "mindfulness", "mood tracker"],
-    },
-    Learning: {
-      genreId: "EDUCATION",
-      queries: ["language learning", "flashcards", "learn"],
-    },
-    Finance: {
-      genreId: "FINANCE",
-      queries: ["budget planner", "expense tracker", "personal finance"],
-    },
-    Fitness: {
-      genreId: "HEALTH_AND_FITNESS",
-      queries: ["workout", "fitness tracker", "running"],
-    },
-    Creativity: {
-      genreId: "ART_AND_DESIGN",
-      queries: ["drawing", "graphic design", "mood board"],
-    },
-  };
-export function scanPlan(domain: string): { category: string; genreId: string | null; queries: string[] } {
-  const known = domainScans[domain];
-  return {
-    category: domain,
-    genreId: known?.genreId ?? null,
-    queries: known?.queries ?? [],
-  };
-}
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  !!v && typeof v === "object" && !Array.isArray(v);
-const text = (v: unknown, max: number) =>
-  typeof v === "string" ? v.trim().slice(0, max) : "";
-const count = (v: unknown) =>
-  typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0;
 export const REFERENCE_DOMAIN = "Reference apps";
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+const text = (value: unknown, max: number) =>
+  typeof value === "string" ? value.trim().slice(0, max) : "";
+const count = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0;
 export const packageId = /^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/;
 // One line of plain text: no control characters, collapsed whitespace.
 export const plainLine = (v: unknown, max: number) =>
@@ -252,100 +208,6 @@ export function parseMarketResult(v: unknown): MarketResult {
   };
 }
 
-// Converts the scanner's own report (snake_case, see the scanner README) at the
-// server boundary. Throws when the report does not match its contract.
-export function fromScannerReport(
-  domain: string,
-  report: unknown,
-): MarketResult {
-  if (!isRecord(report) || !Array.isArray(report.top_five))
-    throw new Error("Unexpected scanner report");
-  const collection = isRecord(report.collection) ? report.collection : {};
-  const window = isRecord(report.observation_window)
-    ? report.observation_window
-    : {};
-  const plan = scanPlan(domain);
-  return parseMarketResult({
-    domain,
-    category: report.category,
-    genreId: report.genre_id,
-    queries: isRecord(collection.query_result_counts) ? Object.keys(collection.query_result_counts) : plan.queries,
-    country: report.country,
-    language: report.language,
-    status: report.status,
-    generatedAt: report.generated_at,
-    warnings: report.warnings,
-    candidates: collection.candidates_discovered,
-    ranked: collection.apps_ranked,
-    failedRequests: collection.failed_requests,
-    windowDays: window.days,
-    apps: (Array.isArray(report.ranking) ? report.ranking : report.top_five).slice(0, 200).map((a) => {
-      if (!isRecord(a)) throw new Error("Unexpected scanner app");
-      return {
-        appId: a.app_id,
-        rank: a.rank,
-        title: a.title,
-        developer: a.developer,
-        storeCategory: a.category,
-        genreId: a.genre_id,
-        summary: a.store_summary,
-        rating: a.rating,
-        ratings: a.ratings,
-        installs: a.installs,
-        offersIap: a.offers_iap,
-        containsAds: a.contains_ads,
-        price: a.price,
-        currency: a.currency,
-        score: a.profitability_proxy_1_15,
-        components: a.score_components,
-        recentReviews: a.recent_review_sample_count,
-        storeUrl: a.store_url,
-        description: a.store_description,
-        iconUrl: a.icon_url,
-        screenshots: a.screenshot_urls,
-      };
-    }),
-  });
-}
-
-// Sample features for listings Claude Code has not summarized: words in the
-// title and summary pick matching feature briefs. Nothing fills the gaps, so an
-// app never shows built-in features its listing does not mention.
-const keywordFeatures: [RegExp, string][] = [
-  [/\b(to-?do|tasks?|checklists?|planner|reminders?|schedule)\b/i, "tasks"],
-  [/\b(focus|pomodoro|timers?|concentrat\w*)\b/i, "timer"],
-  [/\b(notes?|notepad|memos?|documents?)\b/i, "notes"],
-  [/\b(habits?|routines?|streaks?)\b/i, "habits"],
-  [/\b(meditat\w*|breath\w*|relax\w*|sleep|calm|mindful\w*)\b/i, "breathing"],
-  [/\b(mood|journal\w*|diary|gratitude)\b/i, "journal"],
-  [/\b(workouts?|exercises?|gym|training|running|steps?|walking)\b/i, "workouts"],
-  [/\b(goals?|targets?|lose weight|challenges?)\b/i, "goals"],
-  [/\b(flashcards?|vocabulary|quiz\w*|memori[sz]e|lessons?)\b/i, "flashcards"],
-  [/\b(reading|books?|articles?|stories)\b/i, "reading"],
-  [/\b(budgets?|budgeting)\b/i, "budget"],
-  [/\b(expenses?|spending|bills?|money)\b/i, "expenses"],
-  [/\b(boards?|ideas?|sketch\w*|draw\w*|design\w*|canvas)\b/i, "boards"],
-  [/\b(bookmarks?|inspiration|collect\w*|identif\w*)\b/i, "bookmarks"],
-  [/\b(progress|stats|statistics|insights?|reports?|charts?)\b/i, "insights"],
-];
-// A domain's typical features are listed first when several match.
-const domainFeatures: Record<string, string[]> = {
-  Productivity: ["tasks", "timer", "notes", "habits", "insights"],
-  Wellness: ["breathing", "journal", "habits", "insights"],
-  Learning: ["flashcards", "goals", "reading", "habits"],
-  Finance: ["budget", "expenses", "goals", "insights"],
-  Fitness: ["workouts", "goals", "habits", "insights"],
-  Creativity: ["boards", "bookmarks", "notes", "journal"],
-};
-export function sampleFeatureIds(domain: string, app: MarketApp) {
-  const listing = `${app.title} ${app.summary}`;
-  const pool = domainFeatures[domain] || [];
-  return keywordFeatures
-    .filter(([pattern]) => pattern.test(listing))
-    .map(([, id]) => id)
-    .sort((a, b) => Number(!pool.includes(a)) - Number(!pool.includes(b)))
-    .slice(0, 4);
-}
 // The features Claude Code found in the store listing, as choosable features.
 // Ids carry the app id, so the same name from two apps stays two features.
 export function listedFeatureChoices(app: MarketApp): Feature[] {
@@ -361,14 +223,11 @@ export function listedFeatureChoices(app: MarketApp): Feature[] {
     let slug = base;
     for (let n = 2; used.has(slug); n++) slug = `${base}-${n}`;
     used.add(slug);
-    const like = keywordFeatures.find(([pattern]) =>
-      pattern.test(`${f.name} ${f.detail}`),
-    );
     return {
       id: `${app.appId}:${slug}`,
       name: f.name,
       description: f.detail || f.name,
-      icon: like ? featureById[like[1]].icon : "Sparkles",
+      icon: "Sparkles",
       flow: "",
       listed: true,
     };
@@ -389,24 +248,21 @@ function colorsFor(domain: string, appId: string) {
   for (const c of appId) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
   return palette[hash % palette.length];
 }
-// Features come from the store listing once Claude Code has summarized it, and
-// from matching sample features until then. Sample features the user already
-// chose stay, so a summary never silently drops a choice.
+// Selected features saved before listing summaries remain readable.
 export function marketReferenceApp(
   domain: string,
   app: MarketApp,
   chosen: unknown = [],
 ): ReferenceApp {
   const listed = listedFeatureChoices(app);
-  const samples = listed.length || app.provenance === "user_listing" ? [] : sampleFeatureIds(domain, app);
   const kept = Array.isArray(chosen)
     ? Object.keys(featureById).filter(
-        (id) => chosen.includes(id) && !samples.includes(id),
+        (id) => chosen.includes(id),
       )
     : [];
   const features: Feature[] = [
     ...listed,
-    ...[...samples, ...kept].map((id) => featureById[id]),
+    ...kept.map((id) => featureById[id]),
   ];
   const [color, bg] = colorsFor(domain, app.appId);
   const summary = app.summary || `${app.title} by ${app.developer}.`;
@@ -422,75 +278,23 @@ export function marketReferenceApp(
       "Sparkles",
     color,
     bg,
-    label: app.provenance === "user_listing" ? "Google Play listing" : app.retained
-      ? "Selected from an earlier scan"
-      : `#${app.rank} on Google Play`,
+    label: "Google Play listing",
     features,
     market: app,
   };
 }
 
-// The catalog for chosen domains: live market apps where a scan returned apps,
-// otherwise the curated sample apps. Sample apps that already have selected
-// features stay visible so a finished scan never silently drops a choice.
+// The saved listings are the catalog. Keep the user's order and deduplicate IDs.
 export function buildCatalog(
   chosen: string[],
   market: Record<string, MarketResult> | undefined,
   selected: Record<string, unknown>,
 ): ReferenceApp[] {
-  const seen = new Map<string, ReferenceApp>();
-  const result: ReferenceApp[] = [];
+  const apps = new Map<string, ReferenceApp>();
   for (const domain of chosen) {
-    const live = market?.[domain]?.apps || [];
-    const samples = sampleApps.filter(
-      (a) =>
-        a.domain === domain &&
-        (!live.length ||
-          (Array.isArray(selected[a.id]) &&
-            (selected[a.id] as unknown[]).length > 0)),
-    );
-    for (const app of [
-      ...live.map((a) => marketReferenceApp(domain, a, selected[a.appId])),
-      ...samples,
-    ])
-      if (!seen.has(app.id)) {
-        seen.set(app.id, app);
-        result.push(app);
-      } else {
-        // An app ranked in two domains is listed once, under the first, and
-        // still appears when filtering by the other.
-        const first = seen.get(app.id)!;
-        if (first.market && first.domain !== domain)
-          first.alsoIn = [...(first.alsoIn || []), domain];
-      }
+    for (const listing of market?.[domain]?.apps || []) {
+      if (!apps.has(listing.appId)) apps.set(listing.appId, marketReferenceApp(domain, listing, selected[listing.appId]));
+    }
   }
-  return result;
-}
-export function inDomain(
-  app: { domain: string; alsoIn?: string[] },
-  domain: string,
-) {
-  return app.domain === domain || !!app.alsoIn?.includes(domain);
-}
-
-export function formatInstalls(n: number) {
-  const units: [number, string][] = [
-    [1e9, "B"],
-    [1e6, "M"],
-    [1e3, "K"],
-  ];
-  for (const [size, unit] of units)
-    if (n >= size) return `${Math.floor(n / size)}${unit}+`;
-  return String(Math.floor(n));
-}
-export function monetization(app: MarketApp) {
-  const parts = [
-    app.price > 0 ? `Paid ${app.currency || ""} ${app.price}`.trim() : "Free",
-  ];
-  if (app.offersIap) parts.push("in-app purchases");
-  if (app.containsAds) parts.push("ads");
-  return parts.join(" · ");
-}
-export function evidenceLine(app: MarketApp, result?: MarketResult) {
-  return `#${app.rank} in ${result?.domain || "its domain"} on Google Play · opportunity ${app.score}/15 · ${app.rating === null ? "no rating" : `rating ${app.rating.toFixed(1)} (${app.ratings.toLocaleString("en-US")} ratings)`} · ${formatInstalls(app.installs)} installs · ${monetization(app)}${result ? ` · scanned ${result.generatedAt.slice(0, 10)}` : ""} · ${app.storeUrl}`;
+  return [...apps.values()];
 }

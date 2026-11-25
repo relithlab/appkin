@@ -30,11 +30,11 @@ The import request carries a brief, the snapshot IDs for confirmed listings, and
 
 ## Android builds
 
-Community turns the approved high-level design into a detailed specification using the selected listing features and custom requirements. It uses listing evidence without downloading or analyzing reference APKs.
+Community turns the approved high-level design into a detailed specification using the selected listing features and custom requirements. The Android worker builds from the resulting project revision.
 
 The build worker plans small Kotlin modules and generates each file separately from the approved detailed revision. It runs Gradle `assembleDebug`, `testDebugUnitTest` and `lintDebug`, then reviews the compiled implementation against the design. Repairs update affected files while retaining unchanged modules. Interrupted generation can resume an ordered checkpoint for the same revision and design hash. It checks that tests actually ran, validates the APK archive and publishes hashes. Standard Gradle/manifest scaffolding is supplied; application feature code is generated from the design. Each attempt has its own source directory and logs.
 
-Configure `MELD_ANDROID_SDK` (SDK 35) and `JAVA_HOME` (JDK 17+). The worker produces a **debug APK** with build, review and configured device results in its reports. Existing Android source and imported analysis are preserved. Design changes start a new approval/build cycle while retaining earlier deliveries.
+Configure `MELD_ANDROID_SDK` (SDK 35) and `JAVA_HOME` (JDK 17+). The worker produces a **debug APK** with build, review and configured device results in its reports. Earlier deliveries remain available in the project. Design changes start a new approval/build cycle while retaining earlier deliveries.
 
 Runtime data lives in ignored `frontend/.meld-cache/`: projects, jobs, profiles and builds under `workflow/`, and validated design workspaces under `designs/`. The account page connects your OpenAI account through the official Codex CLI and saves the selected GPT model and reasoning effort; see [account setup](model-accounts.md). GPT-6.1 Sol / medium is the recommended default.
 
@@ -43,10 +43,10 @@ Runtime data lives in ignored `frontend/.meld-cache/`: projects, jobs, profiles 
 ```bash
 npm --prefix pipeline test
 npm --prefix frontend test
-./.venv/bin/python -m unittest discover -s tests -v
+./.venv/bin/python -m compileall -q app_market
 ```
 
-API/browser tests cover project state, design approval, ownership and downloads. `frontend/tests/projects-live.mjs` exercises the React UI, Codex design changes, Android generation and APK download. Set `MELD_LIVE_PROJECT` to continue an already-confirmed test project. Reports and screenshots go to `frontend/qa-screenshots/project-flow/`; enable live Google Play tests with `MELD_LIVE_MARKET=1`.
+API and browser tests cover reference selection, project state, design approval, ownership, and downloads. The [Bakesy walkthrough](../README.md#bakesy-walkthrough) shows the complete flow with a real listing and Android builds.
 
 ### Local Android verification
 

@@ -12,7 +12,7 @@ import ReferenceApps, { FeatureMix } from "./ReferenceApps";
 import { Icon } from "./icons";
 import { api, action, projectUrl } from "./api";
 import type { ProjectList, Project, Job } from "./api";
-import type { Reference, FeatureRequest, Conflict, PipelineProgress } from "../../shared/contracts";
+import type { Reference, FeatureRequest, PipelineProgress } from "../../shared/contracts";
 import { buildCatalog } from "./market";
 import "./workspace.css";
 
@@ -21,10 +21,6 @@ function Evidence({ project, refs }: { project: Project; refs: Reference[] }) {
   const [data, setData] = useState<unknown[]>([]), [error, setError] = useState("");
   useEffect(() => { setData([]); setError(""); }, [project.currentDesignRevision]);
   return <details className="studio-evidence" onToggle={async event => { if (!event.currentTarget.open || data.length) return; try { const results = await Promise.all(refs.map(ref => api<{ references: unknown[] }>(`${projectUrl(project.id)}/references/${encodeURIComponent(ref.id)}?kind=${ref.kind}&revision=${project.currentDesignRevision}`))); setData(results.flatMap(value => value.references)); } catch { setError("The supporting detail could not be loaded."); } }}><summary>Developer details</summary>{error && <p>{error}</p>}{data.map((value, index) => <pre key={index}>{JSON.stringify(value, null, 2)}</pre>)}</details>;
-}
-function ProductChoice({ conflict, value, choose }: { conflict: Conflict; value?: string; choose: (value: string) => void }) {
-  const content = <fieldset className="studio-conflict"><legend>{conflict.question}</legend>{conflict.options.map(option => <label key={option.id}><input type="radio" name={conflict.id} checked={value === option.id} onChange={() => choose(option.id)} /><span><strong>{option.behavior}</strong>{option.benefits.map(benefit => <small key={benefit}>{benefit}</small>)}{option.costs.map(cost => <small className="studio-tradeoff" key={cost}>Tradeoff: {cost}</small>)}</span></label>)}</fieldset>;
-  return conflict.advanced ? <details className="studio-details"><summary>Implementation preference: {conflict.question}</summary>{content}</details> : content;
 }
 function PipelineStatus({ progress }: { progress: PipelineProgress }) {
   const labels = { pending: "Not started", running: "In progress", completed: "Complete", failed: "Needs attention", waiting: "Your choice needed" };
@@ -40,7 +36,7 @@ export default function ProjectWorkspace() {
   const [error, setError] = useState(""), [loading, setLoading] = useState(true), [posting, setPosting] = useState(false), [profileOpen, setProfileOpen] = useState(false);
   const [baseAppId, setBaseAppId] = useState<string | undefined>();
   const [selections, setSelections] = useState<Record<string, string[]>>({}), [custom, setCustom] = useState<FeatureRequest[]>([]), [featureInput, setFeatureInput] = useState("");
-  const [request, setRequest] = useState(""), [edits, setEdits] = useState<Record<string, string>>({}), [selectedChanges, setSelectedChanges] = useState<string[]>([]), [choices, setChoices] = useState<Record<string, string>>({});
+  const [request, setRequest] = useState(""), [edits, setEdits] = useState<Record<string, string>>({}), [selectedChanges, setSelectedChanges] = useState<string[]>([]);
   const [history, setHistory] = useState<{ id: string; version: number; created_at: string; authorship: { request: string } }[] | null>(null);
   const [pollTick, setPollTick] = useState(0), [discoveryEpoch, setDiscoveryEpoch] = useState(0);
   const lock = useRef(false), projectId = useRef<string | null>(null), main = useRef<HTMLElement>(null);
@@ -85,7 +81,6 @@ export default function ProjectWorkspace() {
         setJob(value);
         if (value.status === "failed") setError(value.error?.message || "This step could not finish. Your saved project is preserved.");
         const current = await load(value.projectId); if (controller.signal.aborted) return;
-        if (value.type === "research" && value.status === "succeeded") { setBaseAppId(current.featurePreferences.baseAppId); setSelections(current.featurePreferences.selections); setCustom(current.featurePreferences.customRequests); }
         if (value.status === "failed") { setError(value.error?.message || "This step could not finish. Your saved project is preserved."); return; }
         if (["queued", "running"].includes(value.status) || value.type === "detail" && value.status === "succeeded" && current.latestBuild?.revision !== current.currentDesignRevision) timer = setTimeout(poll, 1200);
       } catch (error) { if (!controller.signal.aborted) { setError((error as Error).message); timer = setTimeout(poll, 3000); } }
@@ -96,7 +91,7 @@ export default function ProjectWorkspace() {
   useEffect(() => {
     setEdits({});
   }, [project?.currentDesignRevision]);
-  useEffect(() => { if (decision?.kind === "design_changes") setSelectedChanges(decision.proposal.plan.changes.map(change => change.id)); setChoices(decision?.kind === "merge_choices" ? Object.fromEntries(decision.conflicts.map(conflict => [conflict.id, conflict.options[0]?.id || ""])) : {}); }, [decision?.id]);
+  useEffect(() => { if (decision?.kind === "design_changes") setSelectedChanges(decision.proposal.plan.changes.map(change => change.id)); }, [decision?.id]);
   async function perform(work: () => Promise<void>) {
     if (lock.current) return; lock.current = true; setPosting(true); setError("");
     try { await work(); } catch (error) { setError((error as Error).message); if (projectId.current) await load(projectId.current).catch(() => undefined); }
@@ -134,8 +129,8 @@ export default function ProjectWorkspace() {
     await perform(() => startJob(`${projectUrl(project.id)}/changes`, { ...action(project), baseRevision: design.revision, text: request, edits: Object.entries(edits).map(([control_id, value]) => ({ control_id, value })) }));
   }
   async function confirm() {
-    if (!project || !decision) return;
-    await perform(() => startJob(`${projectUrl(project.id)}/decisions/${decision.id}/confirm`, decision.kind === "high_level_changes" ? { ...action(project), baseRevision: decision.baseRevision } : decision.kind === "merge_choices" ? { ...action(project), selections: decision.conflicts.map(conflict => ({ conflict_id: conflict.id, option_id: choices[conflict.id] })) } : { ...action(project), baseRevision: decision.proposal.base_revision, selectedChangeIds: selectedChanges }));
+    if (!project || !decision || decision.kind === "merge_choices") return;
+    await perform(() => startJob(`${projectUrl(project.id)}/decisions/${decision.id}/confirm`, decision.kind === "high_level_changes" ? { ...action(project), baseRevision: decision.baseRevision } : { ...action(project), baseRevision: decision.proposal.base_revision, selectedChangeIds: selectedChanges }));
   }
   function selectFeature(appId: string, featureId: string, checked: boolean) {
     setSelections(current => ({ ...current, [appId]: checked ? [...new Set([...(current[appId] || []), featureId])] : (current[appId] || []).filter(id => id !== featureId) }));
@@ -175,12 +170,11 @@ export default function ProjectWorkspace() {
             {busy && <div className="studio-progress" role="status"><Icon name="LoaderCircle" size={21} /><div><strong>{job?.phase || "Working on your app…"}</strong><p>Your project is saved. You can come back to this page.</p></div></div>}
             {job?.progress && <PipelineStatus progress={job.progress} />}
 
-            {job?.status === "waiting_inputs" && <div className="studio-card studio-waiting"><h2>Continue preparing your design.</h2><p>We can use available references and market information to continue.</p><button className="studio-button secondary" disabled={busy} onClick={() => { void perform(() => startJob(`/api/jobs/${job.id}/resume`, {})); }}>Continue generating design <Icon name="ArrowRight" size={16} /></button></div>}
             {project.needsResearch && !busy && <div className="studio-card"><h2>Finish describing your app.</h2><p>Start with a description or add reference apps by name or link.</p><button className="studio-button primary" onClick={() => navigate("describe")}>Edit your idea <Icon name="ArrowRight" size={16} /></button></div>}
             {!project.needsResearch && project.needsDesign && !outline && !project.activeJobId && <div className="studio-selection-layout">
               <div className="studio-card studio-reference-panel">
               <h2>Choose what goes into your app</h2><p>Choose features from the references you brought, or add your own.</p>
-              <ReferenceApps listingOnly baseAppId={baseAppId} chooseBase={setBaseAppId} apps={referenceApps} selections={selections} custom={custom} disabled={busy} select={selectFeature} customize={customizeFeature} selectAll={(appId, ids) => { setSelections(current => ({ ...current, [appId]: ids })); if (!ids.length) setCustom(current => current.filter(feature => !catalog.find(app => app.id === appId)?.features.some(item => item.id === feature.id))); }} />
+              <ReferenceApps baseAppId={baseAppId} chooseBase={setBaseAppId} apps={referenceApps} selections={selections} custom={custom} disabled={busy} select={selectFeature} customize={customizeFeature} selectAll={(appId, ids) => { setSelections(current => ({ ...current, [appId]: ids })); if (!ids.length) setCustom(current => current.filter(feature => !catalog.find(app => app.id === appId)?.features.some(item => item.id === feature.id))); }} />
               {!referenceApps.length && <p className="studio-note">Start from your description or add reference apps in the first step.</p>}
               {Object.values(project.references).flatMap(scan => scan.warnings.map(warning => <p className="studio-note" key={`${scan.domain}:${warning}`}>{warning}</p>))}
               </div>
@@ -194,7 +188,6 @@ export default function ProjectWorkspace() {
               </aside>
             </div>}
             {outline && <HighLevelReview project={project} busy={busy} previewPending={previewPending} visual={accountSelection?.provider === "codex_cli" ? <VisualIdea key={project.id} project={project} onPendingChange={setPreviewPending} disabled={busy || Boolean(decision)} confirm={async visualDesign => { if (projectId.current !== project.id) return; const saved = await api<Project>(projectUrl(project.id), { expectedVersion: project.version, visualDesign }, "PATCH"); if (projectId.current === saved.id) { setProject(saved); setJob(null); } }} /> : undefined} save={document => { void perform(async () => { setProject(await api<Project>(`${projectUrl(project.id)}/high-level`, { expectedVersion: project.version, baseRevision: outline.revision, document }, "PATCH")); }); }} request={text => { void perform(() => startJob(`${projectUrl(project.id)}/changes`, { ...action(project), baseRevision: outline.revision, text, edits: [] })); }} confirm={() => { void confirm(); }} dismiss={() => { if (decision) void perform(async () => { setProject(await api<Project>(`${projectUrl(project.id)}/decisions/${decision.id}/dismiss`, { expectedVersion: project.version })); }); }} approve={() => { void perform(() => startJob(`${projectUrl(project.id)}/approve-outline`, { ...action(project), revision: outline.revision })); }} />}
-            {decision?.kind === "merge_choices" && <div className="studio-card"><h2>A few choices shape your app.</h2><p>These reference apps take different approaches. Choose the experience you prefer.</p>{decision.conflicts.map(conflict => <ProductChoice key={conflict.id} conflict={conflict} value={choices[conflict.id]} choose={value => setChoices(current => ({ ...current, [conflict.id]: value }))} />)}{decision.conflicts.some(c => c.advanced) && <p className="studio-note">Implementation preferences have starting choices. Expand them to review or change those choices before confirming.</p>}<button className="studio-button primary" disabled={busy || decision.conflicts.some(c => !choices[c.id])} onClick={() => { void confirm(); }}>Use these choices <Icon name="Check" size={17} /></button></div>}
             {design && !project.needsDesign && !outline && <>
               <div className="studio-card studio-design"><div className="studio-section-head"><div><h2>{design.document.title}</h2><p>{design.document.summary}</p></div><span className="studio-pill">Version {design.version}</span></div><div className="studio-feature-grid">{design.document.features.map(feature => <article key={feature.id}><span className="studio-feature-icon"><Icon name="CircleCheck" size={21} /></span><h3>{feature.title}</h3><p>{feature.summary}</p><details className="studio-details"><summary>How it works</summary><ol>{feature.steps.map((text, index) => <li key={index}>{text}</li>)}</ol>{feature.examples.map(text => <p key={text}>For example: {text}</p>)}{feature.caveats.map(text => <p key={text}>{text}</p>)}</details><Evidence project={project} refs={feature.refs} /></article>)}</div>
                 <details className="studio-details"><summary>Pages and appearance</summary><p>{design.document.appearance}</p><div className="studio-screen-grid">{design.document.screens.map(screen => <article key={screen.id}><Icon name="Monitor" size={22} /><h3>{screen.title}</h3><p>{screen.purpose}</p></article>)}</div></details><details className="studio-details"><summary>Product choices and boundaries</summary>{design.document.choices.map(choice => <p key={choice.id}><strong>{choice.title}: </strong>{choice.selected} {choice.reason}</p>)}<ul>{design.document.boundaries.map(text => <li key={text}>{text}</li>)}</ul></details>

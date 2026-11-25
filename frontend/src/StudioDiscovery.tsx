@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { Icon } from "./icons";
-import { intentBrief } from "./intent";
 import ReferenceApps, { FeatureMix } from "./ReferenceApps";
 import { emptyDraft, loadDraft, storageKey } from "./state";
 import type { Draft } from "./state";
@@ -17,7 +16,7 @@ export default function StudioDiscovery({ initialBrief, projectId, savedReferenc
     const saved = loadDraft();
     if (saved.projectId === projectId) {
       return {
-        ...saved, idea: saved.idea ?? (intentBrief(saved.intent).slice(0, 3000) || saved.intent?.idea || initialBrief?.input || ""),
+        ...saved, idea: saved.idea ?? (saved.description.slice(0, 3000) || initialBrief?.input || ""),
         referenceListings: saved.referenceListings || [],
         ...(saved.referenceListings ? {} : { baseAppId: undefined, selected: {} }),
       };
@@ -135,7 +134,7 @@ export default function StudioDiscovery({ initialBrief, projectId, savedReferenc
           return <li key={app.appId}><div><strong>{app.title}</strong><small>{app.developer} · {app.appId}</small></div><button type="button" className="studio-button secondary" aria-label={`Add ${app.title}`} disabled={locked || added} onClick={() => void add(app.appId)}>{added ? "Added" : "Add reference"}</button></li>;
         })}</ul>}
         {apps.length > 0 && <div className="community-added-references" aria-label="Added references">{apps.map(app => <button type="button" key={app.id} className="studio-text-button" disabled={locked} aria-label={`Remove reference ${app.name}`} onClick={() => remove(app.id)}>{app.name} <Icon name="X" size={14} /></button>)}</div>}
-        <ReferenceApps listingOnly apps={apps} baseAppId={draft.baseAppId} chooseBase={id => update({ baseAppId: id })} selections={draft.selected} custom={custom} disabled={locked} select={select} selectAll={selectAll} customize={(appId, item) => update({ selected: { ...draft.selected, [appId]: [...new Set([...(draft.selected[appId] || []), item.id])] }, customFeatures: [...custom.filter(f => f.id !== item.id), item] })} />
+        <ReferenceApps apps={apps} baseAppId={draft.baseAppId} chooseBase={id => update({ baseAppId: id })} selections={draft.selected} custom={custom} disabled={locked} select={select} selectAll={selectAll} customize={(appId, item) => update({ selected: { ...draft.selected, [appId]: [...new Set([...(draft.selected[appId] || []), item.id])] }, customFeatures: [...custom.filter(f => f.id !== item.id), item] })} />
       </section>
       <aside className="studio-card studio-mix-panel" aria-label="Feature mixer">
         <h2>Your app plan</h2>

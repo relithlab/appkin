@@ -1,19 +1,17 @@
+import { marketResult } from "./market-data";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
-import { DesignService, pipelineRoot, write, json, fileSha, exists } from "../../pipeline/dist/src/integration.js";
+import { DesignService, pipelineRoot, write, json, fileSha } from "../../pipeline/dist/src/integration.js";
 import { ProjectService } from "../../backend/src/projects";
 import { projectsMiddleware } from "../../backend/src/api";
 import { SignalsStore } from "../../backend/src/adapters/signals";
-import { FixtureModel, sourceFixture, fixtureData } from "../../pipeline/tests/fixtures/workbench";
-import { scannerReport } from "./market-data";
-import { fromScannerReport } from "../../shared/market";
+import { FixtureModel, sourceFixture } from "../../pipeline/tests/fixtures/workbench";
 import type { ProjectOptions, BuildRunner } from "../../backend/src/projects";
 import type { HighLevelRunner } from "../../backend/src/high-level";
-import type { ApkAcquirer } from "../../backend/src/apk-download";
 import type { ApiHost } from "../../backend/src/http";
 
 export const idea = { name: "Pocket Notes", input: "An offline notebook for capturing and finding ideas.", audience: "People keeping personal notes", purpose: "Capture and find ideas offline", goal: "Keep ideas close", style: "sage", domains: ["Productivity"] };
@@ -33,12 +31,9 @@ export class ProjectModel extends FixtureModel {
 export async function notebookFixture(dir: string) {
   const data = await sourceFixture(dir); data.design.title = "Pocket Notes"; data.design.features[0].title = "Write notes"; await write(path.join(dir, "final/final-design.json"), data.design); return data;
 }
-export async function projectServer({ apks = true, buildFailure = false, buildPreview = false, listedFeatures = false, acquireApk, analysisFailure = false, highLevel, prepareReferences = false }: { apks?: boolean; buildFailure?: boolean; buildPreview?: boolean; listedFeatures?: boolean; acquireApk?: ApkAcquirer; analysisFailure?: boolean; highLevel?: HighLevelRunner; prepareReferences?: boolean } = {}) {
+export async function projectServer({ buildFailure = false, buildPreview = false, highLevel }: { buildFailure?: boolean; buildPreview?: boolean; highLevel?: HighLevelRunner } = {}) {
   const root = await mkdtemp(path.join(tmpdir(), "meld-project-test-")), model = new ProjectModel(), designs = new DesignService(pipelineRoot, path.join(root, "designs"), model), signals = new SignalsStore(path.join(root, "signals"));
   await notebookFixture(path.join(root, "example")); await designs.initialize("notes", path.join(root, "example"), {});
-  const apkDir = path.join(root, "apks"); if (apks) {
-    await mkdir(apkDir); for (const app of fromScannerReport("Productivity", scannerReport("Productivity")).apps) zipApk(path.join(apkDir, `${app.appId}.apk`));
-  }
   let analysisCalls = 0, buildCalls = 0;
   const build: BuildRunner = async input => {
     buildCalls++; if (buildFailure) throw new Error("Synthetic build failure");
@@ -49,40 +44,29 @@ export async function projectServer({ apks = true, buildFailure = false, buildPr
     await write(path.join(input.directory, "artifacts.json"), metadata);
     return buildPreview ? { outcome: "preview", artifacts: metadata } : { outcome: "verified", artifacts: metadata, validation: { build: true, unitTests: true, lint: true, runtimeVerified: false, limitations: ["Synthetic worker fixture, not Android compilation or runtime evidence."] } };
   };
-  const options: ProjectOptions = { directory: path.join(root, "workflow"), designs, signals, exampleId: "notes", build, highLevel, prepareReferences,
-    research: async brief => {
-      const scan = fromScannerReport("Productivity", scannerReport("Productivity"));
-      if (listedFeatures) for (const app of scan.apps) app.listedFeatures = { items: [{ name: "Quick notes", detail: "Capture ideas quickly." }, { name: "Find notes", detail: "Find an existing note." }, { name: "Organize notes", detail: "Keep related notes together." }], model: "synthetic-fixture", template: "fixture", generatedAt: scan.generatedAt };
-      return { brief, references: [scan] };
-    },
-    pipeline: { directory: path.join(root, "pipeline"), apkDir, acquireApk, runner: async task => {
-      analysisCalls++; const market = await json(task.market);
-      if (analysisFailure && task.basis !== "market") { await write(path.join(task.run, "run.json"), { status: "partial", stages: {}, calls: [], error: "Synthetic incomplete static analysis" }); return 1; }
-       const locked = market.apps.map((a: any, i: number) => ({ id: `app${i + 1}`, package_name: a.appId, sha256: a.apk_sha256 }));
-      if (task.pauseForDecisions === false && !(await exists(path.join(task.run, "apps.lock.json")))) {
-        await notebookFixture(task.run); await write(path.join(task.run, "apps.lock.json"), locked);
-        for (const app of locked) await write(path.join(task.run, "apps", app.id, "app-spec.json"), { app_id: app.id, package_name: app.package_name, features: [] });
-      }
-      if (task.pauseForDecisions !== false && !(await exists(path.join(task.run, "human-decisions.json")))) {
-        await notebookFixture(task.run); await write(path.join(task.run, "apps.lock.json"), locked);
-        for (const app of locked) await write(path.join(task.run, "apps", app.id, "app-spec.json"), { app_id: app.id, package_name: app.package_name, features: [] });
-        await rm(path.join(task.run, "final"), { recursive: true }); await write(path.join(task.run, "run.json"), { status: "waiting_user", human_decisions: true }); return 0;
-      }
-      // Mirror the real CLI's preservation of the approved visual input.
+  const options: ProjectOptions = { directory: path.join(root, "workflow"), designs, signals, exampleId: "notes", build, highLevel,
+    pipeline: { directory: path.join(root, "pipeline"), runner: async task => {
+      analysisCalls++;
       const suppliedBrief = await json(task.brief);
-      if (suppliedBrief.market_signals?.approved_concept) {
-        const file = path.join(task.run, "brief.json"), fixtureBrief = await json(file);
-        await write(file, { ...fixtureBrief, market_signals: { ...fixtureBrief.market_signals, approved_concept: suppliedBrief.market_signals.approved_concept } });
-      }
-      const data = fixtureData(); data.design.title = "Pocket Notes"; data.design.features[0].title = "Write notes";
-      const decisions = task.pauseForDecisions === false ? fixtureData().decisions : await json(path.join(task.run, "human-decisions.json")); data.design.decisions = decisions.selections.map((s: any) => s.option_id);
-      await write(path.join(task.run, "synthesis/decisions.json"), decisions); await write(path.join(task.run, "final/final-design.json"), data.design);
-      await write(path.join(task.run, "synthesis/design-review.json"), { passed: true, issues: [], limitations: ["Synthetic downstream fixture"] }); return 0;
+      const fixture = await notebookFixture(task.run);
+      await write(path.join(task.run, "brief.json"), { ...fixture.brief, market_signals: suppliedBrief.market_signals });
+      await write(path.join(task.run, "synthesis/design-review.json"), { passed: true, issues: [], limitations: ["Synthetic downstream fixture"] });
+      return 0;
     } } };
-  const service = new ProjectService(options), middleware = projectsMiddleware(service, async () => ({ researchAvailable: true, designAvailable: true, buildAvailable: true }));
+  const service = new ProjectService(options), middleware = projectsMiddleware(service, async () => ({ researchAvailable: false, designAvailable: true, buildAvailable: true }));
   const server = createServer((request, response) => { void middleware(request, response, () => { response.writeHead(404); response.end(); }); });
   await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve)); const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return { root, address, model, designs, service, options, counts: () => ({ analysisCalls, buildCalls }), close: async () => { await service.idle(); await new Promise<void>(resolve => server.close(() => resolve())); await rm(root, { recursive: true, force: true }); } };
 }
 export function zipApk(file: string) { execFileSync("python3", ["-c", "import zipfile,sys\nwith zipfile.ZipFile(sys.argv[1],'w') as z:\n z.writestr('AndroidManifest.xml','synthetic');z.writestr('classes.dex','synthetic')", file]); }
 export type ProjectTestServer = Awaited<ReturnType<typeof projectServer>>;
+
+export async function listingProject(api: ProjectTestServer, brief = idea, withReferences = false) {
+  const project = await api.service.create({ requestKey: crypto.randomUUID(), brief });
+  const listing = withReferences ? await api.options.signals.record(marketResult(brief.domains[0])) : undefined;
+  await api.service.mutate(project.id, saved => {
+    saved.needsResearch = false;
+    if (listing) saved.references[listing.domain] = listing;
+  }, project.version);
+  return api.service.get(project.id);
+}

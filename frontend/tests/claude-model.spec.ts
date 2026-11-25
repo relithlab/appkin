@@ -7,8 +7,7 @@ import { modelJson } from "../../backend/src/model";
 import { HighLevelDocument, highLevelRunner } from "../../backend/src/high-level";
 import { z, pipelineRoot } from "../../pipeline/dist/src/integration.js";
 import { projectServer } from "../../frontend/tests/project-fixtures";
-import { fromScannerReport } from "../src/market";
-import { scannerReport } from "./market-data";
+import { marketResult } from "./market-data";
 
 test("outline calls use a CLI-compatible schema and distinguish CLI failures from bad model output", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "meld-model-schema-"));
@@ -50,7 +49,7 @@ fs.writeFileSync(${JSON.stringify(input)}, text.slice(text.indexOf('\\n') + 1));
 process.stdout.write(JSON.stringify({structured_output:{document:null,response:'Fixture response.'},usage:{output_tokens:4394}}));
 `, { mode: 0o755 });
     const project = await api.service.create({ requestKey: crypto.randomUUID(), brief: { name: "Focus & habits app", input: "Build Focus & habits app from the selected features.", purpose: "", goal: "", audience: "", style: "warm", domains: ["Focus & habits", "Notes & lists"] } });
-    project.references = { "Notes & lists": fromScannerReport("Notes & lists", scannerReport("Notes & lists")) };
+    project.references = { "Notes & lists": marketResult("Notes & lists") };
     project.featurePreferences.baseAppId = "com.example.notes";
     await highLevelRunner(project, directory);
     const recovered = JSON.parse(await readFile(input, "utf8"));

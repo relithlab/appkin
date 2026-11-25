@@ -6,9 +6,7 @@ import { projectsMiddleware, projectOptionsFromEnv, defaultAvailability } from "
 import { readBody, send } from "../../backend/src/http";
 import { z, WorkbenchError, withLock, semanticHash, exists, json, write } from "../../pipeline/dist/src/integration.js";
 import { SignalsStore } from "./signals";
-import { withSavedFeatureSummaries } from "./feature-summaries";
 import { listedFeatureChoices } from "../../shared/market";
-import { assessFit } from "../src/feasibility";
 import type { ApiPlugin } from "./design-http";
 
 const Feature = z.object({ id: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,239}$/), name: z.string().trim().min(1).max(120), description: z.string().max(1000) }).strict();
@@ -28,15 +26,14 @@ export async function importSelection(service: ProjectService, signals: SignalsS
       if (receipt.signature !== signature) throw new WorkbenchError("idempotency_conflict", "This request was already used for other choices.", 409);
       return service.get(receipt.id);
     }
-    const scans = await withSavedFeatureSummaries(await Promise.all(input.scanIds.map(id => signals.read(id))), path.join(path.dirname(signals.directory), "features"));
+    const scans = await Promise.all(input.scanIds.map(id => signals.read(id)));
     if (new Set(input.references.map(a => a.appId)).size !== input.references.length) throw new WorkbenchError("invalid_reference", "Choose each reference app once.", 400);
     for (const selected of input.references) {
-      const scan = scans.find(s => s.apps.some(a => a.appId === selected.appId && !a.retained));
+      const scan = scans.find(s => s.apps.some(a => a.appId === selected.appId && a.provenance === "user_listing" && !a.retained));
       const app = scan?.apps.find(a => a.appId === selected.appId);
-      if (!scan || !app || !input.brief.domains.includes(scan.domain)) throw new WorkbenchError("stale_reference", "Refresh the market scan for your selected apps.", 409);
-      if (app.provenance !== "user_listing" && assessFit(app, scan.domain).level === "complex") throw new WorkbenchError("complex_reference", "Choose smaller reference apps before building.", 422);
+      if (!scan || !app || !input.brief.domains.includes(scan.domain)) throw new WorkbenchError("stale_reference", "Add and confirm the listing for each selected app.", 409);
       const choices = new Set(listedFeatureChoices(app).map(f => f.id));
-      if (selected.features.some(f => !f.id.startsWith(`${app.appId}:`) || (app.provenance === "user_listing" && !choices.has(f.id))) || new Set(selected.features.map(f => f.id)).size !== selected.features.length) throw new WorkbenchError("invalid_feature", "Refresh this app's feature choices.", 400);
+      if (selected.features.some(f => !f.id.startsWith(`${app.appId}:`) || !choices.has(f.id)) || new Set(selected.features.map(f => f.id)).size !== selected.features.length) throw new WorkbenchError("invalid_feature", "Refresh this app's feature choices.", 400);
     }
     const project = input.projectId ? await service.get(input.projectId) : await service.create({ requestKey: input.requestKey, brief: input.brief });
     const references: typeof project.references = {};
@@ -49,7 +46,7 @@ export async function importSelection(service: ProjectService, signals: SignalsS
       if (p.activeJobId) throw new WorkbenchError("busy", "Wait for the current task before changing its reference apps.", 409);
       await service.snapshotProfile(p);
       p.brief = input.brief; p.references = references; p.needsResearch = false; p.needsDesign = true; p.pendingDecision = null; p.approvedRevision = null;
-      delete p.highLevelDesign; delete p.highLevelFeedback; delete p.baseUiReference; delete p.referencePreparationId; delete p.referencePreparation;
+      delete p.highLevelDesign; delete p.highLevelFeedback; delete p.referencePreparationId; delete p.referencePreparation;
       p.featurePreferences = { ...(input.baseAppId ? { baseAppId: input.baseAppId } : {}), selections: Object.fromEntries(input.references.map(a => [a.appId, a.features.map(f => f.id)])), customRequests: [...input.references.flatMap(a => a.features), ...(input.customFeatures || [])] };
       p.version++;
     }, input.expectedVersion ?? project.version);

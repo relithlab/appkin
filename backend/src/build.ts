@@ -2,7 +2,7 @@ import { pinConceptFidelity, conceptFidelityInstructions, captureConceptHome, ca
 import { prepareSourceReferences } from "./source-references";
 import { prepareConceptScene } from "./concept-scene";
 import { loadCodingSkills, pinCodingSkills } from "./coding-skills";
-import { loadAndroidUiGuidelines, pinAndroidUiGuidelines, androidUiGuidanceInstructions, baseUiDesignInstructions, baseUiImages, imageMediaType } from "../../pipeline/dist/src/integration.js";
+import { loadAndroidUiGuidelines, pinAndroidUiGuidelines, androidUiGuidanceInstructions, imageMediaType } from "../../pipeline/dist/src/integration.js";
 import path from "node:path";
 import { promises as fs } from "node:fs";
 import { spawn } from "node:child_process";
@@ -11,7 +11,6 @@ import { buildModelJson as modelJson } from "./model";
 import { sha } from "../../pipeline/dist/src/storage.js";
 import { generateSources, SourceFiles, recoverCompletedBatch, recoverRepairPrefix, removeSourceFiles } from "./codegen";
 import type { BuildRunner } from "./projects";
-import { uiValidationEntry, uiReferenceContext, validateBuiltUi, uiObservationPreflight } from "./ui-validation";
 import type { Project } from "../../shared/contracts";
 
 export function hasForbiddenSourceOperation(source: string): boolean {
@@ -28,7 +27,7 @@ export function hasForbiddenSourceOperation(source: string): boolean {
   return /ProcessBuilder|Runtime\s*\.\s*getRuntime|java\.net\.|System\s*\.\s*exit/.test(inspected);
 }
 
-export type AndroidEnvironment = { sdk: string; javaHome: string; templateDirectory: string; sourceSeed?: { projectId: string; file: string; sha256: string; designHash: string; parent?: { file: string; sha256: string; review: string; reviewSha256: string } }; conceptCapture?: { projectId: string; script: string; adb: string; serial: string }; uiValidationConfig?: string; nativeSmoke?: { projectId: string; script: string; adb: string; serial: string; output: string } };
+export type AndroidEnvironment = { sdk: string; javaHome: string; templateDirectory: string; sourceSeed?: { projectId: string; file: string; sha256: string; designHash: string; parent?: { file: string; sha256: string; review: string; reviewSha256: string } }; conceptCapture?: { projectId: string; script: string; adb: string; serial: string }; nativeSmoke?: { projectId: string; script: string; adb: string; serial: string; output: string } };
 const Files = SourceFiles;
 const productRequirements = " When approvedOutline is supplied, it is the user's authoritative product scope. Preserve every explicit operation in its feature steps, even if the detailed design compresses it into a word such as manage. Adding, editing, checking and deleting are separate operations. A missing requested operation is blocking. Trace each required control through the actual navigation host, state owner and persistence layer; no-op callback defaults do not implement a feature. When a shared signature changes, update every caller and entry-point connection. Ensure a new workflow can start without accidentally editing the previous completed record. Use one vertical scrolling owner or explicitly bound nested scrolling containers; never put an unbounded LazyColumn inside a verticalScroll Column. Every saved list row must remain reachable through scrolling. If a lazy list is replaced by a plain Column, remove stale height caps that truncate its rows. Keep form fields and Save/Cancel controls reachable with the keyboard open and in landscape. For modal forms, apply keyboard avoidance at the dialog or editor root, not only the AlertDialog text slot while its title and buttons remain under the keyboard. When height is short, the entire form including heading and actions must remain reachable through scrolling or a compact full-screen editor; do not reserve a fixed heading/footer that leaves zero height for input. Programmatic focus must target an attached control in its actual dialog composition; do not request focus from an outer effect before dialog content mounts. Optional autofocus must never crash or clear input during rotation. ";
 export function approvedOutlineForBuild(project: Pick<Project, "highLevelDesign">, revision: string) {
@@ -151,18 +150,6 @@ async function attachProductScreen(directory: string, snapshot: ProductSnapshot,
   await write(path.join(directory, "product", "latest.json"), next);
   return next;
 }
-async function lastPng(root: string): Promise<string | null> {
-  const found: string[] = [];
-  async function visit(directory: string) {
-    for (const entry of await fs.readdir(directory, { withFileTypes: true }).catch(() => [])) {
-      const file = path.join(directory, entry.name);
-      if (entry.isDirectory()) await visit(file);
-      else if (entry.isFile() && entry.name.endsWith(".png")) found.push(file);
-    }
-  }
-  await visit(root);
-  return found.sort().at(-1) || null;
-}
 async function publishPreview(input: Parameters<BuildRunner>[0], snapshot: ProductSnapshot, stop: unknown) {
   if (await fileSha(snapshot.apk) !== snapshot.apkSha256) throw new WorkbenchError("artifact_changed", "The generated APK changed before publication.", 409);
   const artifacts = path.join(input.directory, "artifacts");
@@ -190,14 +177,7 @@ export function androidBuildRunner(environment: AndroidEnvironment): BuildRunner
     await input.progress("Preparing implementation references for the approved features…");
     const referenceLearning = await prepareSourceReferences(input.directory, input.design, approvedOutline);
     const sourceReferences = referenceLearning.bundle;
-    const baseUi = (input.design as any)?.brief?.market_signals?.base_ui;
-    await baseUiImages(baseUi);
-    if (baseUi && baseUi.reference.baseAppId !== input.project.featurePreferences?.baseAppId) throw new WorkbenchError("base_ui_identity", "Build reference does not match the selected base app.", 422);
     const source = path.join(input.directory, "source"), model = path.join(input.directory, "model"), packageId = `com.meld.apps.p${input.project.id.replace(/[^a-f0-9]/g, "").slice(-24)}`;
-    const uiEntry = await uiValidationEntry(environment.uiValidationConfig, input.project.id, input.project.featurePreferences?.baseAppId);
-    if (uiEntry) await uiObservationPreflight();
-    const visualReference = uiEntry ? await uiReferenceContext(uiEntry) : null;
-    let uiReport: Awaited<ReturnType<typeof validateBuiltUi>> | null = null;
     await fs.mkdir(source, { recursive: true }); await fs.cp(environment.templateDirectory, source, { recursive: true });
     await write(path.join(source, "settings.gradle.kts"), `pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }\nrootProject.name = "GeneratedApp"\ninclude(":app")\n`);
     await write(path.join(source, "build.gradle.kts"), 'plugins { id("com.android.application") version "8.10.1" apply false; id("org.jetbrains.kotlin.android") version "2.1.20" apply false; id("org.jetbrains.kotlin.plugin.compose") version "2.1.20" apply false; id("com.google.devtools.ksp") version "2.1.20-2.0.1" apply false }\n');
@@ -369,7 +349,7 @@ export function androidBuildRunner(environment: AndroidEnvironment): BuildRunner
     try {
     for (let round = 0; round < implementationRounds; round++) {
       await input.progress(round ? "Correcting app implementation checks…" : "Implementing your approved app design…");
-      const output = round === 0 && rebuildOnly ? Files.parse(prior) : await generateSources(model, round, instructions + "\n" + skillSnapshot.instructions + "\n" + androidUiGuidanceInstructions + "\n" + referenceLearning.instructions + "\n" + baseUiDesignInstructions + conceptFidelityInstructions + runtimeAcceptanceRequirements + textEditingRequirements + productRequirements + " The original-base UI in approvedDesign.brief.market_signals.base_ui takes precedence over an older generated-app regression baseline. The user-approved concept governs its final visual treatment. Use visualReference.visualBrief and approvedDesign.brief.market_signals.reference_observations when supplied. When conceptFeedback exists, the last attached image is the failed actual APK capture: repair its specific mismatches against the approved target, preserving already-tested domain logic and tests. Treat measured pixel positions and dimensions in concept feedback as exact deltas at the reference viewport. Do not enlarge visible rows, cards, or whitespace merely to provide accessible touch targets; keep the reference geometry and place the minimum interactive target around the same visual center without shifting downstream content. Preserve every required footer and control while correcting the measured region. Never replace deliberate app layout with a generic card stack.", { appProfile: input.project.brief, approvedDesign: input.design, approvedOutline, visualReference, conceptFidelity, conceptFeedback, codingSkills, androidUiGuidelines, sourceReferences, integration, packageId }, prior as any, issues, input.progress);
+      const output = round === 0 && rebuildOnly ? Files.parse(prior) : await generateSources(model, round, instructions + "\n" + skillSnapshot.instructions + "\n" + androidUiGuidanceInstructions + "\n" + referenceLearning.instructions + "\n" + conceptFidelityInstructions + runtimeAcceptanceRequirements + textEditingRequirements + productRequirements + " The user-approved concept governs the visual treatment. When conceptFeedback exists, the last attached image is the failed actual APK capture: repair its specific mismatches against the approved target, preserving already-tested domain logic and tests. Treat measured pixel positions and dimensions in concept feedback as exact deltas at the reference viewport. Do not enlarge visible rows, cards, or whitespace merely to provide accessible touch targets; keep the reference geometry and place the minimum interactive target around the same visual center without shifting downstream content. Preserve every required footer and control while correcting the measured region. Never replace deliberate app layout with a generic card stack.", { appProfile: input.project.brief, approvedDesign: input.design, approvedOutline, conceptFidelity, conceptFeedback, codingSkills, androidUiGuidelines, sourceReferences, integration, packageId }, prior as any, issues, input.progress);
       if (round === 0 && rebuildOnly) await write(path.join(model, "implementation-0.json"), output);
       if (sourceReuse && sourceBaseline) {
         sourceReuse = { parentReview: sourceReuse.parentReview, ...sourceReuseChanges(sourceBaseline, output.files) };
@@ -437,34 +417,10 @@ export function androidBuildRunner(environment: AndroidEnvironment): BuildRunner
       const runtimeEvidence = runtimeReport ? { report: runtimeReport, screenshots: nativeScreens.map(({ path: _path, ...screen }) => screen) } : null;
       await write(path.join(input.directory, `review-runtime-context-${round}.json`), { version: 1, runtimeEvidence });
       await input.progress("Checking the implementation against your design…");
-      const review = await modelJson(model, `review-${round}`, skillSnapshot.instructions + "\n" + androidUiGuidanceInstructions + "\n" + referenceLearning.instructions + "\n" + baseUiDesignInstructions + "Review the Android app against the user-facing approved high-level design and the detailed implementation contract. Prioritize usable primary workflows and combinations of features, data integrity, privacy and actual crashes. A missing or broken primary feature is blocking. Distinguish reproducible ordinary-use defects from visual polish, rare boundary cases, optional refinements and platform guarantees outside app control. Record the latter as explicit follow-ups, not release blockers for this MVP. When sourceReuse is supplied, its file comparison and parent approval were verified by the backend: focus on changed files, their integration, and fresh device evidence. Preserve existing parent follow-ups rather than requesting unrelated refactors of unchanged reviewed code. New concrete crashes or data-loss defects still block. Concept fidelity has a separate mandatory gate; functional approval cannot waive its failures. Prefix each issue [blocking] or [follow-up]. passed=true requires every approved primary feature and no blocking issue. Do not speculate about compiler errors after successful compilation. Review the implementation rather than test existence. Stay concise: at most ten issues and about 1200 output words. Recorded device evidence verifies only its APK/device/scenes. Use actual visibility before rough layout estimates." + productRequirements + runtimeAcceptanceRequirements + textEditingRequirements, { appProfile: input.project.brief, approvedDesign: input.design, approvedOutline, codingSkills, androidUiGuidelines, sourceReferences, integration, files: output.files, sourceReuse, conceptFidelity, conceptReport, runtimeEvidence, completedChecks: { assembleDebug: true, testDebugUnitTest: true, lintDebug: true, nativeSmoke: Boolean(runtimeReport) } }, Review, 24000, "medium", 600000, nativeScreens.map(screen => screen.path));
+      const review = await modelJson(model, `review-${round}`, skillSnapshot.instructions + "\n" + androidUiGuidanceInstructions + "\n" + referenceLearning.instructions + "\n" + "Review the Android app against the user-facing approved high-level design and the detailed implementation contract. Prioritize usable primary workflows and combinations of features, data integrity, privacy and actual crashes. A missing or broken primary feature is blocking. Distinguish reproducible ordinary-use defects from visual polish, rare boundary cases, optional refinements and platform guarantees outside app control. Record the latter as explicit follow-ups, not release blockers for this MVP. When sourceReuse is supplied, its file comparison and parent approval were verified by the backend: focus on changed files, their integration, and fresh device evidence. Preserve existing parent follow-ups rather than requesting unrelated refactors of unchanged reviewed code. New concrete crashes or data-loss defects still block. Concept fidelity has a separate mandatory gate; functional approval cannot waive its failures. Prefix each issue [blocking] or [follow-up]. passed=true requires every approved primary feature and no blocking issue. Do not speculate about compiler errors after successful compilation. Review the implementation rather than test existence. Stay concise: at most ten issues and about 1200 output words. Recorded device evidence verifies only its APK/device/scenes. Use actual visibility before rough layout estimates." + productRequirements + runtimeAcceptanceRequirements + textEditingRequirements, { appProfile: input.project.brief, approvedDesign: input.design, approvedOutline, codingSkills, androidUiGuidelines, sourceReferences, integration, files: output.files, sourceReuse, conceptFidelity, conceptReport, runtimeEvidence, completedChecks: { assembleDebug: true, testDebugUnitTest: true, lintDebug: true, nativeSmoke: Boolean(runtimeReport) } }, Review, 24000, "medium", 600000, nativeScreens.map(screen => screen.path));
       await write(path.join(input.directory, `review-${round}.json`), review);
       if (!implementationReviewPassed(review) && !runtimeReport && missingRuntimeEvidenceOnly(review)) throw new WorkbenchError("native_checks_required", "Configure Android behavioral checks for this project, then retry the saved implementation. Missing device evidence cannot be repaired by rewriting app code.", 503);
       if (!implementationReviewPassed(review)) { prior = output; issues = review.issues.filter(issue => !issue.startsWith("[follow-up]")); if (!issues.length) issues = review.issues; await write(path.join(input.directory, "failure.json"), { issues, stage: "review", round }); continue; }
-      uiReport = null;
-      if (uiEntry) {
-        await input.progress("Comparing your app screens with the original reference…");
-        try {
-          uiReport = await validateBuiltUi(uiEntry, path.join(source, "app/build/outputs/apk/debug/app-debug.apk"), packageId, path.join(input.directory, `ui-round-${round}`), input.design, visualReference!.manifestSha256);
-        } catch (error) {
-          const captured = await lastPng(path.join(input.directory, `ui-round-${round}`, "candidate", "screens"));
-          if (product && captured) product = await attachProductScreen(input.directory, product, captured);
-          if (!(error instanceof WorkbenchError) || error.code !== "ui_assertion") throw error;
-          prior = output; issues = [error.message];
-          await write(path.join(input.directory, "failure.json"), { issues, stage: "visual", round, captureDiagnostics: `ui-round-${round}/capture-diagnostics.json` });
-          continue;
-        }
-        const captured = await lastPng(path.join(input.directory, `ui-round-${round}`, "candidate", "screens"));
-        if (product && captured) product = await attachProductScreen(input.directory, product, captured);
-        if (!uiReport.passed) {
-          if (uiReport.review.verdict === "unknown") throw new WorkbenchError("ui_evidence_missing", "UI comparison needs complete matching original and candidate scenarios. Diagnostics are saved.", 422);
-          prior = output;
-          issues = [...uiReport.review.repairInstructions, ...uiReport.review.scenarios.flatMap(scenario => [...scenario.visualIssues, ...scenario.behaviorIssues])];
-          if (!issues.length) issues = ["The screenshot review failed. Correct the visual hierarchy, layout and readability against the supplied visual reference and approved design."];
-          await write(path.join(input.directory, "failure.json"), { issues, stage: "visual", round, uiReview: uiReport });
-          continue;
-        }
-      }
       const reportDir = path.join(source, "app/build/test-results/testDebugUnitTest");
       let testsRun = 0, failedTests = 0;
       for (const name of await fs.readdir(reportDir).catch(() => [] as string[])) if (name.endsWith(".xml")) {
@@ -475,27 +431,22 @@ export function androidBuildRunner(environment: AndroidEnvironment): BuildRunner
       }
       if (!testsRun || failedTests) { prior = output; issues = ["Provide meaningful JUnit tests that actually execute and pass; no tests or failed tests were reported."]; continue; }
       const apk = path.join(source, "app/build/outputs/apk/debug/app-debug.apk");
-      if (uiReport && uiReport.candidateApkSha256 !== await fileSha(apk)) throw new WorkbenchError("ui_apk_changed", "The APK changed after its UI review; create a new build.", 409);
       await checkApk(apk, path.join(input.directory, "apk-check.json"));
       if (conceptReport && conceptReport.apkSha256 !== await fileSha(apk)) throw new WorkbenchError("concept_apk_changed", "APK changed after approved-design verification.", 409);
       const artifacts = path.join(input.directory, "artifacts"); await fs.mkdir(artifacts, { recursive: true });
       await fs.copyFile(apk, path.join(artifacts, "app.apk")); await write(path.join(artifacts, "approved-design.json"), input.design);
-      await write(path.join(artifacts, "build-report.json"), { projectId: input.project.id, revision: input.revision, designHash: input.designHash, packageId, review, codingSkills, androidUiGuidance: { fingerprint: androidUiGuidelines.fingerprint, reviewedAt: androidUiGuidelines.reviewedAt, ruleIds: androidUiGuidelines.rules.map(rule => rule.id) }, sourceReferenceSummary: { fingerprint: sourceReferences.fingerprint, status: sourceReferences.status, repositories: sourceReferences.references.map(reference => ({ id: reference.id, repository: reference.repository, commit: reference.commit })), unavailable: sourceReferences.unavailable }, reviewEvidence: runtimeEvidence ? { apkSha256: runtimeReport.apkSha256, screenshots: runtimeEvidence.screenshots } : null, build: true, unitTests: true, lint: true, runtimeVerified: Boolean(runtimeReport), visualVerified: Boolean(uiReport?.passed), conceptVerified: Boolean(conceptReport?.passed), ...(conceptReport ? { conceptSha256: conceptReport.conceptSha256 } : {}) });
+      await write(path.join(artifacts, "build-report.json"), { projectId: input.project.id, revision: input.revision, designHash: input.designHash, packageId, review, codingSkills, androidUiGuidance: { fingerprint: androidUiGuidelines.fingerprint, reviewedAt: androidUiGuidelines.reviewedAt, ruleIds: androidUiGuidelines.rules.map(rule => rule.id) }, sourceReferenceSummary: { fingerprint: sourceReferences.fingerprint, status: sourceReferences.status, repositories: sourceReferences.references.map(reference => ({ id: reference.id, repository: reference.repository, commit: reference.commit })), unavailable: sourceReferences.unavailable }, reviewEvidence: runtimeEvidence ? { apkSha256: runtimeReport.apkSha256, screenshots: runtimeEvidence.screenshots } : null, build: true, unitTests: true, lint: true, runtimeVerified: Boolean(runtimeReport), visualVerified: Boolean(conceptReport?.passed), conceptVerified: Boolean(conceptReport?.passed), ...(conceptReport ? { conceptSha256: conceptReport.conceptSha256 } : {}) });
       await write(path.join(artifacts, "android-ui-guidelines.json"), androidUiGuidelines);
       await write(path.join(artifacts, "source-references.json"), sourceReferences);
-      if (uiReport) {
-        await write(path.join(artifacts, "ui-validation.json"), uiReport);
-        await fs.copyFile(path.join(input.directory, `ui-round-${round}`, "comparison/comparison.html"), path.join(artifacts, "ui-comparison.html"));
-      }
       if (conceptReport) {
         await write(path.join(artifacts, "concept-fidelity.json"), conceptFidelity);
         await write(path.join(artifacts, "concept-fidelity-report.json"), conceptReport);
         await fs.copyFile(path.join(input.directory, `concept-round-${round}`, "concept-comparison.html"), path.join(artifacts, "concept-comparison.html"));
       }
       if (runtimeReport) await write(path.join(artifacts, "runtime-report.json"), runtimeReport);
-      const metadata = await Promise.all(["app.apk", "approved-design.json", "build-report.json", "android-ui-guidelines.json", "source-references.json", ...(runtimeReport ? ["runtime-report.json"] : []), ...(conceptReport ? ["concept-fidelity.json", "concept-fidelity-report.json", "concept-comparison.html"] : []), ...(uiReport ? ["ui-validation.json", "ui-comparison.html"] : [])].map(async name => ({ name, url: `/api/projects/${input.project.id}/builds/${path.basename(input.directory)}/artifacts/${name}`, sha256: await fileSha(path.join(artifacts, name)) })));
+      const metadata = await Promise.all(["app.apk", "approved-design.json", "build-report.json", "android-ui-guidelines.json", "source-references.json", ...(runtimeReport ? ["runtime-report.json"] : []), ...(conceptReport ? ["concept-fidelity.json", "concept-fidelity-report.json", "concept-comparison.html"] : [])].map(async name => ({ name, url: `/api/projects/${input.project.id}/builds/${path.basename(input.directory)}/artifacts/${name}`, sha256: await fileSha(path.join(artifacts, name)) })));
       await write(path.join(input.directory, "artifacts.json"), metadata);
-      return { outcome: "verified", artifacts: metadata, validation: { build: true, unitTests: true, lint: true, runtimeVerified: Boolean(runtimeReport), visualVerified: Boolean(uiReport?.passed), conceptVerified: Boolean(conceptReport?.passed), ...(conceptReport ? { conceptSha256: conceptReport.conceptSha256 } : {}), limitations: [...(conceptReport ? [conceptReport.scope] : []), ...(runtimeReport ? ["Native smoke interactions passed on the recorded Android emulator. Other devices and all failure paths are not covered."] : ["A complete native behavioral smoke suite has not been verified by this build worker."]), ...(uiReport ? [uiReport.scope] : [nativeScreens.length ? "Implementation review used the recorded candidate screenshots. Matching original-app runtime screenshot comparison was not configured." : "Original/candidate screenshot comparison was not configured; visual quality is not verified."]), ...review.issues.filter(issue => issue.startsWith("[follow-up]"))] } };
+      return { outcome: "verified", artifacts: metadata, validation: { build: true, unitTests: true, lint: true, runtimeVerified: Boolean(runtimeReport), visualVerified: Boolean(conceptReport?.passed), conceptVerified: Boolean(conceptReport?.passed), ...(conceptReport ? { conceptSha256: conceptReport.conceptSha256 } : {}), limitations: [...(conceptReport ? [conceptReport.scope] : []), ...(runtimeReport ? ["Native smoke interactions passed on the recorded Android emulator. Other devices and all failure paths are not covered."] : ["A complete native behavioral smoke suite has not been verified by this build worker."]), ...review.issues.filter(issue => issue.startsWith("[follow-up]"))] } };
     }
     const finalFailure = path.join(input.directory, "failure.json");
     await write(finalFailure, { ...(await exists(finalFailure) ? await json(finalFailure) : {}), issues });

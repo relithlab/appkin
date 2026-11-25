@@ -1,6 +1,6 @@
 #!/bin/bash
 # Sets up and starts Meld (the local frontend) with one command: installs
-# whatever is missing, prepares the market-signal scanner, starts the local
+# whatever is missing, prepares the Google Play reference lookup, starts the local
 # server and opens it in the browser. Safe to run again at any time.
 #
 #   scripts/dev.sh              set up if needed, start, open the browser
@@ -8,20 +8,12 @@
 #   scripts/dev.sh --no-open    do not open the browser
 #   scripts/dev.sh --check      set up, then run the test suite instead
 #
-# Settings: MELD_PORT (default 4173), MELD_MARKET_DIR (scanner checkout).
+# Settings: MELD_PORT (default 4173), MELD_MARKET_DIR (reference lookup directory).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FRONTEND="$ROOT/frontend"
-# The scanner: this repository itself (new_app_agent), or a checkout in
-# third_parties/new_app_agent (copy-agent2).
-if [ -n "${MELD_MARKET_DIR:-}" ]; then
-  SCANNER="$MELD_MARKET_DIR"
-elif [ -d "$ROOT/app_market" ]; then
-  SCANNER="$ROOT"
-else
-  SCANNER="$ROOT/third_parties/new_app_agent"
-fi
+LISTINGS="${MELD_MARKET_DIR:-$ROOT}"
 PORT="${MELD_PORT:-4173}"
 URL="http://127.0.0.1:$PORT"
 OPEN=1
@@ -72,12 +64,10 @@ if [ "$CHECK" = 0 ] && [ "$RESTART" = 0 ] && listening; then
   if ! curl -s -m 5 "$URL/api/status" | command grep -q '"service"[[:space:]]*:[[:space:]]*"meld-project-api"'; then
     fail "Port $PORT is used by another program. Stop it, or run: MELD_PORT=4180 scripts/dev.sh"
   fi
-  if curl -s -m 30 "$URL/api/market/status" | command grep -q '"source"'; then
     say "Meld is already running at $URL"
     note "To restart it, run scripts/dev.sh --restart"
     open_url "$URL"
-    exit 0
-  fi
+  exit 0
 fi
 
 # 1. Node.js 22.19+ or newer. Loads nvm when node is not already on PATH.
@@ -109,16 +99,16 @@ bash "$FRONTEND/scripts/setup-design.sh"
 # 3. Google Play reference lookup.
 if [ -n "${MELD_MARKET_PYTHON:-}" ]; then
   note "Reference lookup: using MELD_MARKET_PYTHON=$MELD_MARKET_PYTHON"
-elif [ ! -f "$SCANNER/pyproject.toml" ]; then
-  note "Reference lookup package not found at $SCANNER; users can continue from a description."
-elif [ ! -f "$SCANNER/.venv/.meld-ready" ] ||
-  [ "$SCANNER/pyproject.toml" -nt "$SCANNER/.venv/.meld-ready" ] ||
-  ! (cd "$SCANNER" && .venv/bin/python -c 'import app_market.reference') >/dev/null 2>&1; then
+elif [ ! -f "$LISTINGS/pyproject.toml" ]; then
+  note "Reference lookup package not found at $LISTINGS; users can continue from a description."
+elif [ ! -f "$LISTINGS/.venv/.meld-ready" ] ||
+  [ "$LISTINGS/pyproject.toml" -nt "$LISTINGS/.venv/.meld-ready" ] ||
+  ! (cd "$LISTINGS" && .venv/bin/python -c 'import app_market.reference') >/dev/null 2>&1; then
   say "Setting up Google Play reference lookup"
-  MELD_MARKET_DIR="$SCANNER" bash "$FRONTEND/scripts/setup-market.sh" ||
+  MELD_MARKET_DIR="$LISTINGS" bash "$FRONTEND/scripts/setup-market.sh" ||
     note "Reference lookup is not set up; users can continue from a description."
 fi
-export MELD_MARKET_DIR="$SCANNER"
+export MELD_MARKET_DIR="$LISTINGS"
 
 if [ "$CHECK" = 1 ]; then
   say "Running the test suite"
@@ -130,14 +120,13 @@ if listening; then
   if ! curl -s -m 5 "$URL/api/status" | command grep -q '"service"[[:space:]]*:[[:space:]]*"meld-project-api"'; then
     fail "Port $PORT is used by another program. Stop it, or run: MELD_PORT=4180 scripts/dev.sh"
   fi
-  if [ "$RESTART" = 0 ] &&
-    curl -s -m 30 "$URL/api/market/status" | command grep -q '"source"'; then
+  if [ "$RESTART" = 0 ]; then
     say "Meld is already running at $URL"
     note "To restart it, run scripts/dev.sh --restart"
     open_url "$URL"
     exit 0
   fi
-  # A restart was asked for, or the running copy predates market signals.
+  # Restart only when requested.
   say "Stopping the Meld server on port $PORT"
   kill $(lsof -tiTCP:"$PORT" -sTCP:LISTEN) 2>/dev/null || true
   for _ in $(seq 50); do

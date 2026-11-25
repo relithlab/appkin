@@ -23,7 +23,7 @@ Codex manages the sign-in session. **Disconnect from Appkin Community** clears t
 
 ## What the choice controls
 
-The selected provider, model and reasoning level apply to idea clarification, listing-feature summaries, base-UI analysis, product outlines, detailed reference analysis/design, code generation and implementation review. The same setting reaches the detailed pipeline subprocess. New web requests use GPT-6.1 Sol / Medium until a GPT model choice is saved. Old Claude settings return to OpenAI sign-in without changing saved projects or completed APKs.
+The selected provider, model and reasoning level apply to listing-feature summaries, product outlines, detailed design, code generation and implementation review. The same setting reaches the detailed pipeline subprocess. New web requests use GPT-6.1 Sol / Medium until a GPT model choice is saved. Old Claude settings return to OpenAI sign-in without changing saved projects or completed APKs.
 
 The backend captures the selection in an asynchronous request context so switching models does not change model calls already queued by that request. New requests use the newly saved choice. A resumed detailed pipeline retains its recorded model configuration so its cached stages and fingerprint remain reproducible. Saved feature summaries include provider/model/effort in their cache identity. Existing completed artifacts remain unchanged; selecting a model does not rebuild an app automatically. The backend checks CLI availability and reports model access through generation status.
 

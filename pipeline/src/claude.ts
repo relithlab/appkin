@@ -1,8 +1,7 @@
 import { conceptUiImages, conceptUiInstructions } from './concept-ui.js';
 import { loadAndroidUiGuidelines, androidUiGuidanceInstructions } from './android-ui-guidelines.js';
 import { selectedModelConfig } from './model-selection.js';
-import { baseUiDesignSkill } from './ui-design-skill.js';
-import { baseUiImages, baseUiDesignInstructions, imageMediaType } from './base-ui.js';
+import { imageMediaType } from './image-media.js';
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
 import { zodTextFormat } from 'openai/helpers/zod';
@@ -47,9 +46,8 @@ export class Claude {
       context = { ...context, androidUiGuidelines: await loadAndroidUiGuidelines() };
       prompt += '\n' + androidUiGuidanceInstructions;
     }
-    const images = label.startsWith('design') || label.startsWith('workbench-') ? [...await baseUiImages(context?.brief?.market_signals?.base_ui), ...await conceptUiImages(context?.brief?.market_signals?.approved_concept)] : [];
+    const images = label.startsWith('design') || label.startsWith('workbench-') ? [...await conceptUiImages(context?.brief?.market_signals?.approved_concept)] : [];
     if (context?.brief?.market_signals?.approved_concept) prompt += conceptUiInstructions;
-    if (context?.brief?.market_signals?.base_ui) prompt += '\n' + baseUiDesignInstructions + '\n' + await baseUiDesignSkill();
     let repair: any = null; let networkRetries = 0;
     for (let attempt = 0; attempt < 3; attempt++) {
       const id = `${String(this.state.calls.length + 1).padStart(4, '0')}-${label}-${Date.now()}`;

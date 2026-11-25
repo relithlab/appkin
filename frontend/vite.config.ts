@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
   } as Record<string, string>;
   const cache = path.join(process.cwd(), ".meld-cache");
   const signals = new SignalsStore(path.join(cache, "signals"));
-  for (const key of ["MELD_CODEX_BIN", "MELD_BUILD_PROVIDER", "MELD_CODEX_BUILD_MODEL", "MELD_CLAUDE_BUILD_MODEL", "REA_ADB_PATH"]) if (env[key]) process.env[key] = env[key];
+  for (const key of ["MELD_CODEX_BIN", "MELD_BUILD_PROVIDER", "MELD_CODEX_BUILD_MODEL", "MELD_CLAUDE_BUILD_MODEL", "MELD_ANDROID_ADB"]) if (env[key]) process.env[key] = env[key];
   return {
     plugins: [
       react(),

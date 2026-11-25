@@ -2,14 +2,7 @@
 # Installs the Google Play listing lookup used by the Community workspace.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# The scanner repository this folder sits in, or third_parties/new_app_agent.
-if [ -n "${MELD_MARKET_DIR:-}" ]; then
-  DIR="$MELD_MARKET_DIR"
-elif [ -d ../app_market ]; then
-  DIR=..
-else
-  DIR=../third_parties/new_app_agent
-fi
+DIR="${MELD_MARKET_DIR:-..}"
 if [ ! -f "$DIR/pyproject.toml" ]; then
   echo "Reference lookup package not found at $DIR. Set MELD_MARKET_DIR to its folder."
   exit 1

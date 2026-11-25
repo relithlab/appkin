@@ -3,7 +3,7 @@ import path from 'node:path';
 import { cp, mkdtemp, rm, appendFile, symlink, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { loadCodingSkills, pinCodingSkills } from '../../backend/src/coding-skills';
-import { pipelineRoot, json, write, semanticHash, baseUiDesignSkill } from '../../pipeline/dist/src/integration.js';
+import { pipelineRoot, json, write, semanticHash } from '../../pipeline/dist/src/integration.js';
 
 async function fixture() { const root = await mkdtemp(path.join(tmpdir(),'meld-coding-skills-')); const skills=path.join(root,'skills');await cp(path.join(pipelineRoot,'../backend/skills'),skills,{recursive:true});return{root,skills}; }
 test('coding skill snapshots contain exactly the three native profiles and preserve the fixed toolchain',async()=>{
@@ -15,6 +15,6 @@ test('changed or redirected coding rules are rejected before generation',async()
 test('a resumed build cannot silently switch coding profiles',async()=>{
  const f=await fixture();try{const snapshot=await loadCodingSkills(f.skills),build=path.join(f.root,'build');await pinCodingSkills(build,snapshot);await expect(pinCodingSkills(build,snapshot)).resolves.toMatchObject({fingerprint:snapshot.fingerprint});const record=await json(path.join(build,'coding-skills.json'));await write(path.join(build,'coding-skills.json'),{...record,fingerprint:'0'.repeat(64)});await expect(pinCodingSkills(build,snapshot)).rejects.toMatchObject({code:'coding_skill_changed'});}finally{await rm(f.root,{recursive:true,force:true});}
 });
-test('base UI design instructions load separately from the coding registry',async()=>{
- const design=await baseUiDesignSkill(),coding=await loadCodingSkills();expect(design).toContain('reference screenshot');expect(design).not.toContain('composeBom');expect(coding.manifest.skills.some(s=>(s.id as string)==='base-ui-design')).toBe(false);
+test('the coding registry contains implementation profiles',async()=>{
+ const coding=await loadCodingSkills();expect(coding.manifest.skills.some(s=>(s.id as string)==='base-ui-design')).toBe(false);
 });

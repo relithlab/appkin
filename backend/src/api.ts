@@ -1,7 +1,5 @@
 import { selectedModel } from "./model-selection";
 import { probeConnection } from "./accounts";
-import { readBaseUiEvidence } from "./base-ui";
-import { imageMediaType } from "../../pipeline/dist/src/integration.js";
 import path from "node:path";
 import { promises as fs } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -17,9 +15,9 @@ import type { Middleware } from "./http";
 export function projectOptionsFromEnv(env: Record<string, string | undefined>, frontendDir: string): ProjectOptions {
   const cache = path.join(frontendDir, ".meld-cache"), root = path.dirname(pipelineRoot);
   return { directory: path.join(cache, "workflow"), designs: new DesignService(pipelineRoot, path.join(cache, "designs")), signals: new SignalsStore(path.join(cache, "signals")),
-    pipeline: { directory: path.join(cache, "workflow/analysis-jobs"), config: env.MELD_PIPELINE_CONFIG && path.resolve(env.MELD_PIPELINE_CONFIG), listingOnly: true },
+    pipeline: { directory: path.join(cache, "workflow/analysis-jobs"), config: env.MELD_PIPELINE_CONFIG && path.resolve(env.MELD_PIPELINE_CONFIG) },
     highLevel: highLevelRunner, exampleId: env.MELD_DESIGN_EXAMPLE, featuredProjectId: env.MELD_PROJECT_EXAMPLE, featuredProjectIds: env.MELD_PROJECT_EXAMPLES?.split(",").map(id => id.trim()).filter(Boolean),
-    build: androidBuildRunner({ sdk: env.MELD_ANDROID_SDK || env.ANDROID_HOME || env.ANDROID_SDK_ROOT || "", javaHome: env.JAVA_HOME || "/usr/lib/jvm/java-21-openjdk-amd64", templateDirectory: path.join(root, "backend/templates/android"), uiValidationConfig: env.MELD_UI_VALIDATION_CONFIG ? path.resolve(env.MELD_UI_VALIDATION_CONFIG) : undefined, nativeSmoke: env.MELD_NATIVE_SMOKE_PROJECT && env.MELD_NATIVE_SMOKE_ADB ? { projectId: env.MELD_NATIVE_SMOKE_PROJECT, script: env.MELD_NATIVE_SMOKE_SCRIPT ? path.resolve(env.MELD_NATIVE_SMOKE_SCRIPT) : path.join(root, "frontend/tests/puzzle-native-smoke.py"), adb: env.MELD_NATIVE_SMOKE_ADB, serial: env.MELD_NATIVE_SMOKE_SERIAL || "emulator-5580", output: env.MELD_NATIVE_SMOKE_OUTPUT ? path.resolve(env.MELD_NATIVE_SMOKE_OUTPUT) : path.join(frontendDir, "qa-screenshots/puzzle-harbor") } : undefined }) };
+    build: androidBuildRunner({ sdk: env.MELD_ANDROID_SDK || env.ANDROID_HOME || env.ANDROID_SDK_ROOT || "", javaHome: env.JAVA_HOME || "/usr/lib/jvm/java-21-openjdk-amd64", templateDirectory: path.join(root, "backend/templates/android"), nativeSmoke: env.MELD_NATIVE_SMOKE_PROJECT && env.MELD_NATIVE_SMOKE_ADB ? { projectId: env.MELD_NATIVE_SMOKE_PROJECT, script: env.MELD_NATIVE_SMOKE_SCRIPT ? path.resolve(env.MELD_NATIVE_SMOKE_SCRIPT) : path.join(root, "frontend/tests/puzzle-native-smoke.py"), adb: env.MELD_NATIVE_SMOKE_ADB, serial: env.MELD_NATIVE_SMOKE_SERIAL || "emulator-5580", output: env.MELD_NATIVE_SMOKE_OUTPUT ? path.resolve(env.MELD_NATIVE_SMOKE_OUTPUT) : path.join(frontendDir, "qa-screenshots/puzzle-harbor") } : undefined }) };
 }
 export function projectsMiddleware(service: ProjectService, availability?: () => Promise<Record<string, unknown>>): Middleware {
   let recovering: Promise<void> | undefined;
@@ -29,7 +27,7 @@ export function projectsMiddleware(service: ProjectService, availability?: () =>
       if (request.headers.origin && request.headers.origin !== `http://${request.headers.host}`) throw new WorkbenchError("origin_denied", "Use the app from its own browser address.", 403);
       await (recovering ||= service.recover());
       const url = new URL(request.url, `http://${request.headers.host}`), parts = url.pathname.slice(5).split("/").filter(Boolean).map(decodeURIComponent);
-      if (request.method === "GET" && url.pathname === "/api/status") return send(response, 200, { available: true, service: "meld-project-api", backgroundReferencesAvailable: Boolean(service.options.prepareReferences), exampleId: service.options.exampleId || null, featuredProject: await service.featuredExample(), featuredProjects: await service.featuredExamples(), ...(availability ? await availability() : {}) });
+      if (request.method === "GET" && url.pathname === "/api/status") return send(response, 200, { available: true, service: "meld-project-api", backgroundReferencesAvailable: false, exampleId: service.options.exampleId || null, featuredProject: await service.featuredExample(), featuredProjects: await service.featuredExamples(), ...(availability ? await availability() : {}) });
       if (parts[0] === "jobs" && parts.length === 2 && request.method === "GET") return send(response, 200, await service.job(parts[1]));
       if (parts[0] === "jobs" && parts.length === 3 && parts[2] === "resume" && request.method === "POST") { await readBody(request); return send(response, 202, await service.resume(parts[1])); }
       if (parts[0] !== "projects") throw new WorkbenchError("not_found", "Endpoint not found.", 404);
@@ -44,8 +42,6 @@ export function projectsMiddleware(service: ProjectService, availability?: () =>
       }
       if (parts.length === 3 && request.method === "POST") {
         const input = await readBody(request);
-        if (!service.options.pipeline.listingOnly && parts[2] === "reference-preparation") return send(response, 202, await service.prepareReferences(id));
-        if (!service.options.pipeline.listingOnly && parts[2] === "research") return send(response, 202, await service.research(id, Action.parse(input)));
         if (parts[2] === "design") return send(response, 202, await service.design(id, Action.parse(input)));
         if (parts[2] === "changes") return send(response, 202, await service.change(id, ChangeAction.parse(input)));
         if (parts[2] === "restore") return send(response, 202, await service.restore(id, RestoreAction.parse(input)));
@@ -58,13 +54,6 @@ export function projectsMiddleware(service: ProjectService, availability?: () =>
         if (parts[4] === "dismiss") { const expected = z.object({ expectedVersion: z.number().int().positive() }).strict().parse(input); const p = await service.raw(id); if (p.pendingDecision?.id !== parts[3]) throw new WorkbenchError("stale_decision", "Reload the pending decision.", 409); return send(response, 200, await service.dismiss(id, expected.expectedVersion)); }
       }
       const project = await service.raw(id);
-      if (parts.length === 5 && parts[2] === "base-ui" && request.method === "GET") {
-        const evidence = await readBaseUiEvidence(service.options.directory, id, parts[3]);
-        const image = evidence.images.find(image => image.id === parts[4]);
-        if (!image) throw new WorkbenchError("not_found", "UI reference screenshot not found.", 404);
-        const bytes = await fs.readFile(image.path);
-        response.writeHead(200, { "Content-Type": imageMediaType(bytes), "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" }); response.end(bytes); return;
-      }
       if (parts.length === 3 && parts[2] === "latest-job" && request.method === "GET") return send(response, 200, { job: await service.latestJob(id) });
       if (parts.length === 3 && parts[2] === "build-input" && request.method === "GET") return send(response, 200, await service.buildInput(id, url.searchParams.get("revision") || undefined));
       if (parts.length === 3 && parts[2] === "high-level" && request.method === "PATCH") return send(response, 200, await service.patchOutline(id, OutlinePatch.parse(await readBody(request))));
@@ -104,5 +93,5 @@ function claudeCliLoggedIn() {
   try { return JSON.parse(result.stdout).loggedIn === true; } catch { return true; }
 }
 export function defaultAvailability(env: Record<string, string | undefined>) {
-  return async () => ({ uiReviewConfigured: Boolean(env.MELD_UI_VALIDATION_CONFIG), referenceObservationConfigured: false, researchAvailable: false, designAvailable: selectedModel() ? (await probeConnection(selectedModel()!.provider)).loggedIn : claudeCliLoggedIn(), buildAvailable: await fs.access(path.join(env.MELD_ANDROID_SDK || env.ANDROID_HOME || env.ANDROID_SDK_ROOT || "", "platforms/android-35/android.jar")).then(() => true, () => false) && await fs.access(path.join(env.JAVA_HOME || "", "bin/java")).then(() => true, () => false) });
+  return async () => ({ uiReviewConfigured: false, referenceObservationConfigured: false, researchAvailable: false, designAvailable: selectedModel() ? (await probeConnection(selectedModel()!.provider)).loggedIn : claudeCliLoggedIn(), buildAvailable: await fs.access(path.join(env.MELD_ANDROID_SDK || env.ANDROID_HOME || env.ANDROID_SDK_ROOT || "", "platforms/android-35/android.jar")).then(() => true, () => false) && await fs.access(path.join(env.JAVA_HOME || "", "bin/java")).then(() => true, () => false) });
 }

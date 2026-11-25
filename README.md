@@ -25,11 +25,11 @@ Appkin turns the selected fields into a design Mina can review before building.
 
 ![Design review for Mina’s Order Pad with the four-field form and local saved orders.](docs/demos/bakesy-design.png)
 
-Mina installs the APK, records two orders, and finds both under **Saved orders** after reopening the app. She then asks Appkin to rename the screen to **Pickup Orders**, installs the revised APK over the first, and opens the same saved orders.
+Mina installs the APK, records two orders, and finds both under **Saved orders** after reopening the app. She then asks Appkin to rename the screen to **Bakery Pickups**, installs the revised APK over the first, and opens the same saved orders.
 
 <p>
   <img src="docs/demos/bakesy-saved-orders.png" width="270" alt="Two cake orders saved in Mina’s Android app" />
-  <img src="docs/demos/bakesy-pickup-orders.png" width="270" alt="The rebuilt Android app with its updated Pickup Orders heading" />
+  <img src="docs/demos/bakesy-pickup-orders.png" width="270" alt="The rebuilt Android app with its updated Bakery Pickups heading" />
 </p>
 
 ## How Appkin works

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { VisualDesignService } from '../../backend/src/visual-designs';
-import { projectServer, idea } from './project-fixtures';
+import { projectServer, idea, listingProject } from './project-fixtures';
 import type { UserDocument } from '../../shared/contracts';
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9AAAAABJRU5ErkJggg==', 'base64');
 async function finish(service: VisualDesignService, id: string) { let record = await service.get(id); for (let i = 0; i < 100 && record.status === 'running'; i++) { await new Promise(r => setTimeout(r, 10)); record = await service.get(id); } return record; }
@@ -80,9 +80,7 @@ test('homepage keeps clarification and previews belong to the second-stage desig
   const visuals = new VisualDesignService(path.join(fixture.root, 'visual-designs'), async () => { await new Promise(r => setTimeout(r, 500)); return { bytes: png, suggestion: { name: 'Study Grove', summary: 'White background with navy accents and a prominent timer.', domain: 'Study timer' } }; });
   const inputs: any[] = [];
   try {
-    let project = await fixture.service.create({ requestKey: randomUUID(), brief: idea });
-    const research = await fixture.service.research(project.id, { requestKey: randomUUID(), expectedVersion: project.version });
-    await expect.poll(async () => (await fixture.service.job(research.id)).status).toBe('succeeded'); project = await fixture.service.get(project.id);
+    let project = await listingProject(fixture, idea);
     const outline = await fixture.service.design(project.id, { requestKey: randomUUID(), expectedVersion: project.version });
     await expect.poll(async () => (await fixture.service.job(outline.id)).status).toBe('succeeded'); project = await fixture.service.get(project.id);
     await page.route('**/api/**', async route => {

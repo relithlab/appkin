@@ -1,8 +1,5 @@
 import { VisualDesignReference, VisualDesignService } from "./visual-designs";
-import { readBaseUiEvidence } from "./base-ui";
-import type { BaseUiResolver } from "./base-ui";
 import { currentWorker, workerIsAlive, type WorkerOwner } from "./worker";
-import { assessFit } from "../../frontend/src/feasibility";
 import path from "node:path";
 import { promises as fs } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -11,10 +8,9 @@ import { PipelineJobs, DesignInput } from "./adapters/pipeline";
 import type { PipelineOptions } from "./adapters/pipeline";
 import { SignalsStore } from "./adapters/signals";
 import { buildCatalog } from "../../shared/market";
-import type { MarketResult } from "../../shared/market";
 import { HighLevelDocument } from "./high-level";
 import type { HighLevelRunner } from "./high-level";
-import type { Project, Job, Brief, ChangeProposal, Build, Conflict } from "../../shared/contracts";
+import type { Project, Job, ChangeProposal, Build } from "../../shared/contracts";
 
 const key = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/);
 export const BriefInput = z.object({ visualDesign: VisualDesignReference.optional(), name: z.string().max(60).default(""), input: z.string().trim().min(1).max(6000), audience: z.string().max(600).default(""), purpose: z.string().max(600).default(""), goal: z.string().max(600).default(""), style: z.enum(["warm", "sage", "ink"]).default("warm"), domains: z.array(z.string().trim().min(1).max(48)).max(8).default([]), coreTasks: z.array(z.string().trim().min(1).max(80)).min(1).max(12).optional(), requiredStates: z.array(z.enum(["normal", "empty", "no_results", "error", "delete_confirmation", "unsaved_changes"])).min(1).max(6).optional() }).strict();
@@ -28,16 +24,15 @@ export const RestoreAction = Action.extend({ baseRevision: key, targetRevision: 
 export const OutlinePatch = z.object({ expectedVersion: z.number().int().positive(), baseRevision: key, document: HighLevelDocument }).strict();
 export const BuildAction = Action.extend({ revision: key, feedback: z.object({ buildId: key, description: z.string().trim().min(1).max(3000) }).strict().optional() });
 type StoredJob = Job & { worker?: WorkerOwner; projectVersion: number; request: Record<string, unknown>; signature: string; pipelineJobId?: string };
-export type ResearchRunner = (brief: Brief, directory: string, progress: (phase: string) => Promise<void>) => Promise<{ brief: Brief; references: MarketResult[] }>;
 export type BuildRunner = (input: { project: Project; revision: string; design: unknown; designHash: string; directory: string; progress: (phase: string) => Promise<void> }) => Promise<Omit<Build, "id" | "revision" | "designHash" | "status">>;
-export type ProjectOptions = { directory: string; designs: DesignService; signals: SignalsStore; pipeline: PipelineOptions; research?: ResearchRunner; highLevel?: HighLevelRunner; baseUi?: BaseUiResolver; prepareReferences?: boolean; build?: BuildRunner; exampleId?: string; featuredProjectId?: string; featuredProjectIds?: string[]; explainConflicts?: (conflicts: Conflict[], brief: Brief, directory: string) => Promise<Conflict[]> };
+export type ProjectOptions = { directory: string; designs: DesignService; signals: SignalsStore; pipeline: PipelineOptions; highLevel?: HighLevelRunner; build?: BuildRunner; exampleId?: string; featuredProjectId?: string; featuredProjectIds?: string[] };
 const publicProposal = (proposal: Awaited<ReturnType<DesignService["createProposal"]>>): ChangeProposal => ({ id: proposal.id, base_revision: proposal.base_revision, request_text: proposal.request_text, plan: { ...proposal.plan, changes: proposal.plan.changes.map(({ operations: _operations, ...change }) => change) } });
 const publicDesign = (view: Awaited<ReturnType<DesignService["get"]>>, projectId: string) => ({ ...view, artifacts: view.artifacts.map(artifact => ({ ...artifact, url: `/api/projects/${projectId}/artifacts/${view.revision}/${encodeURIComponent(artifact.name)}` })) });
 
 export class ProjectService {
   pipeline: PipelineJobs;
   private tasks = new Set<Promise<unknown>>();
-  constructor(readonly options: ProjectOptions) { this.pipeline = new PipelineJobs(options.designs, options.signals, { ...options.pipeline, pauseForDecisions: true }); }
+  constructor(readonly options: ProjectOptions) { this.pipeline = new PipelineJobs(options.designs, options.signals, options.pipeline); }
   projectFile(id: string) {
     if (!/^project-[a-f\d-]{36}$/.test(id)) throw new WorkbenchError("invalid_project", "Invalid project ID.");
     return path.join(this.options.directory, "projects", `${id}.json`);
@@ -64,10 +59,6 @@ export class ProjectService {
       }
     }
     project.visualBuildRequired = Boolean(project.brief.visualDesign && (!delivered?.validation?.conceptVerified || delivered.validation.conceptSha256 !== project.brief.visualDesign.sha256));
-    if (project.referencePreparationId) {
-      const preparation = await this.pipeline.get(project.referencePreparationId);
-      project.referencePreparation = { id: preparation.id, status: preparation.status, phase: preparation.phase, progress: preparation.progress };
-    }
     if (project.designId && project.currentDesignRevision) project.design = publicDesign(await this.options.designs.get(project.designId, project.currentDesignRevision), id);
     if (project.design && project.latestBuild?.status === "succeeded" && project.latestBuild.revision === project.currentDesignRevision && !project.needsDesign && !project.visualBuildRequired) {
       project.design.implementation = { status: "in_sync", revision: project.currentDesignRevision, app_name: project.brief.name };
@@ -114,7 +105,7 @@ export class ProjectService {
   async snapshotProfile(project: Project) {
     if (!project.currentDesignRevision) return;
     const file = path.join(this.options.directory, "profiles", project.id, `${project.currentDesignRevision}.json`);
-    if (!(await exists(file))) await write(file, { brief: project.brief, references: project.references, featurePreferences: project.featurePreferences, baseUiReference: project.baseUiReference, needsResearch: project.needsResearch });
+    if (!(await exists(file))) await write(file, { brief: project.brief, references: project.references, featurePreferences: project.featurePreferences, needsResearch: project.needsResearch });
   }
   async create(input: z.infer<typeof CreateProject>) {
     const indexFile = path.join(this.options.directory, "create-index.json");
@@ -161,14 +152,13 @@ export class ProjectService {
       if (input.featurePreferences) {
         const catalog = buildCatalog(project.brief.domains, project.references, {});
         const apps = new Map(catalog.map(app => [app.id, app]));
-        if (input.featurePreferences.baseAppId && input.featurePreferences.baseAppId !== project.featurePreferences.baseAppId && !catalog.some(app => app.id === input.featurePreferences!.baseAppId && app.market && !app.market.retained && assessFit(app.market, app.domain).level !== "complex")) throw new WorkbenchError("invalid_base_app", "Choose an eligible base app from your current references.", 422);
+        if (input.featurePreferences.baseAppId && input.featurePreferences.baseAppId !== project.featurePreferences.baseAppId && !catalog.some(app => app.id === input.featurePreferences!.baseAppId && app.market && !app.market.retained)) throw new WorkbenchError("invalid_base_app", "Choose an eligible base app from your current references.", 422);
         for (const [appId, ids] of Object.entries(input.featurePreferences.selections)) if (!apps.has(appId) || ids.some(id => !apps.get(appId)!.features.some(f => f.id === id) && !input.featurePreferences!.customRequests.some(f => f.id === id && id.startsWith(`${appId}:`)))) throw new WorkbenchError("invalid_feature", "Choose features from this project's reference apps.", 422);
         if (Object.values(input.featurePreferences.selections).flat().length > 100 || new Set(input.featurePreferences.customRequests.map(f => f.id)).size !== input.featurePreferences.customRequests.length) throw new WorkbenchError("invalid_feature", "Keep feature choices unique and within the project limit.", 422);
-        if (project.featurePreferences.baseAppId !== input.featurePreferences.baseAppId) delete project.baseUiReference;
         project.featurePreferences = input.featurePreferences; delete project.highLevelDesign; delete project.highLevelFeedback;
       }
       if (input.brief) {
-        if (semanticHash(project.brief.domains) !== semanticHash(input.brief.domains) || project.brief.input !== input.brief.input) { project.needsResearch = true; project.references = {}; delete project.baseUiReference; delete project.referencePreparationId; delete project.referencePreparation; project.featurePreferences.selections = {}; delete project.featurePreferences.baseAppId; }
+        if (semanticHash(project.brief.domains) !== semanticHash(input.brief.domains) || project.brief.input !== input.brief.input) { project.needsResearch = true; project.references = {}; delete project.referencePreparationId; delete project.referencePreparation; project.featurePreferences.selections = {}; delete project.featurePreferences.baseAppId; }
         project.brief = input.brief; delete project.highLevelDesign; delete project.highLevelFeedback;
       }
       project.version++; project.needsDesign = true; project.approvedRevision = null; project.pendingDecision = null; project.activeJobId = null;
@@ -218,37 +208,9 @@ export class ProjectService {
       await this.mutate(job.projectId, project => { if (project.activeJobId === job.id) { project.activeJobId = null; project.version++; if (project.latestBuild?.id === job.id) project.latestBuild.status = "failed"; } }).catch(() => undefined);
     }
   }
-  research(id: string, input: z.infer<typeof Action>) {
-    return this.start(id, "research", input, async job => {
-      const project = await this.raw(id);
-      if (!this.options.research) throw new WorkbenchError("not_found", "App discovery is unavailable.", 404);
-      const result = await this.options.research(project.brief, path.join(this.options.directory, "runs", job.id), phase => this.progress(job, phase));
-      const references: Record<string, MarketResult> = {};
-      for (const scan of result.references) references[scan.domain] = await this.options.signals.record(scan);
-      if (!Object.values(references).some(scan => scan.apps.length)) throw new WorkbenchError("no_references", "No reference apps matched. Try a broader description.", 422);
-      await this.finish(job, async p => {
-        delete p.baseUiReference; p.brief = result.brief; p.references = references; p.needsResearch = false; p.needsDesign = true; p.approvedRevision = null; p.pendingDecision = null; p.featurePreferences.selections = {}; delete p.featurePreferences.baseAppId; delete p.referencePreparationId; delete p.referencePreparation;
-        if (this.options.prepareReferences) await this.prepareReferencesFor(p);
-      });
-    });
-  }
-  async prepareReferencesFor(project: Project) {
-    if (project.referencePreparationId) return;
-    const scans = Object.values(project.references).map(scan => scan.scanId);
-    const preparation = await this.pipeline.submit(DesignInput.parse({ request_key: `references-${project.id}-${semanticHash(scans).slice(0, 12)}`, scan_ids: scans, brief: { name: "Reference research", audience: "Source-app analysis", purpose: "Inspect representative local behavior from the reference listings. Do not design a new application.", goal: "Collect static reference evidence", style: "warm", coreTasks: ["reference_behavior"] }, preferences: [], requested_features: [], feature_requests: [] }), { referenceOnly: true });
-    project.referencePreparationId = preparation.id;
-  }
-  async prepareReferences(id: string) {
-    if (!this.options.prepareReferences) throw new WorkbenchError("preparation_unavailable", "Background reference preparation is disabled.", 503);
-    await this.mutate(id, async project => {
-      if (project.needsResearch || !Object.values(project.references).some(scan => scan.apps.length)) throw new WorkbenchError("research_required", "Collect reference apps first.", 409);
-      await this.prepareReferencesFor(project);
-    });
-    return this.get(id);
-  }
-  async saveOutline(project: Project, document: unknown, baseUiMapping?: import("../../pipeline/dist/src/integration.js").BaseUiMappingT) {
+  async saveOutline(project: Project, document: unknown) {
     const parsed = HighLevelDocument.parse(document), version = (project.highLevelVersion || project.highLevelDesign?.version || 0) + 1;
-    const outline = { revision: `hl-v${String(version).padStart(4, "0")}-${semanticHash(parsed).slice(0, 12)}`, version, document: parsed, ...(baseUiMapping ? { baseUiMapping } : {}), ...(project.baseUiReference ? { baseUiReference: project.baseUiReference } : {}), createdAt: new Date().toISOString() };
+    const outline = { revision: `hl-v${String(version).padStart(4, "0")}-${semanticHash(parsed).slice(0, 12)}`, version, document: parsed, createdAt: new Date().toISOString() };
     await write(path.join(this.options.directory, "high-level", project.id, outline.revision, "document.json"), outline);
     project.brief.name = parsed.title; project.brief.audience = parsed.audience; project.brief.purpose = parsed.summary; project.highLevelVersion = version; project.highLevelDesign = outline; project.needsDesign = true; project.pendingDecision = null; project.approvedRevision = null;
     return outline;
@@ -266,13 +228,10 @@ export class ProjectService {
       if (project.needsResearch || !this.options.highLevel) throw new WorkbenchError("research_required", "Review reference features before generating your design.", 422);
       await this.progress(job, "Writing your high-level design…");
       const started = Date.now();
-      const baseUi = await this.options.baseUi?.(project, phase => this.progress(job, phase));
-      if (baseUi) { project.baseUiReference = baseUi.reference; await this.publish(job, p => { p.baseUiReference = baseUi.reference; }); }
-      await this.progress(job, "Writing your high-level design…");
-      const result = await this.options.highLevel(project, path.join(this.options.directory, "runs", job.id), undefined, baseUi);
+      const result = await this.options.highLevel(project, path.join(this.options.directory, "runs", job.id));
       if (!result.document) throw new WorkbenchError("design_incomplete", result.response, 422);
       job.result = { elapsedMs: Date.now() - started, stage: "high_level" };
-      await this.finish(job, async project => { await this.saveOutline(project, result.document, result.baseUiMapping); project.highLevelFeedback = result.response; });
+      await this.finish(job, async project => { await this.saveOutline(project, result.document); project.highLevelFeedback = result.response; });
     });
   }
   detail(id: string, input: z.infer<typeof BuildAction>) {
@@ -296,22 +255,14 @@ export class ProjectService {
       const approvedFeatures = approved?.features.map(feature => ({ id: feature.id, name: feature.title, description: feature.summary })) || [];
       const featureRequests = [...new Map([...chosen, ...project.featurePreferences.customRequests, ...approvedFeatures].map(feature => [feature.id, feature])).values()];
       const pipeline = await this.pipeline.submit(DesignInput.parse({ request_key: job.id, scan_ids: Object.values(project.references).map(scan => scan.scanId), brief: { name: project.brief.name || "My app", audience: project.brief.audience, purpose: project.brief.purpose || project.brief.input.slice(0, 600), goal: project.brief.goal, style: project.brief.style, coreTasks: project.brief.coreTasks, requiredStates: project.brief.requiredStates },
-        base_app_id: project.featurePreferences.baseAppId, preferences: Object.entries(project.featurePreferences.selections).filter(([, ids]) => ids.length).map(([app_id, feature_ids]) => ({ app_id, feature_ids })), requested_features: (approved ? approvedFeatures : featureRequests).map(f => f.id), feature_requests: featureRequests, ...(approvedOutline ? { approved_outline: approvedOutline } : {}) }), { ...(project.brief.visualDesign ? { approvedConcept: await new VisualDesignService(path.join(path.dirname(this.options.directory), "visual-designs")).asset(project.brief.visualDesign, true) } : {}), ...(!this.options.pipeline.listingOnly && project.referencePreparationId ? { referenceJobId: project.referencePreparationId } : {}), ...(!this.options.pipeline.listingOnly && project.highLevelDesign?.baseUiReference ? { baseUi: await readBaseUiEvidence(this.options.directory, project.id, project.highLevelDesign.baseUiReference.id) } : {}) });
+        base_app_id: project.featurePreferences.baseAppId, preferences: Object.entries(project.featurePreferences.selections).filter(([, ids]) => ids.length).map(([app_id, feature_ids]) => ({ app_id, feature_ids })), requested_features: (approved ? approvedFeatures : featureRequests).map(f => f.id), feature_requests: featureRequests, ...(approvedOutline ? { approved_outline: approvedOutline } : {}) }), { ...(project.brief.visualDesign ? { approvedConcept: await new VisualDesignService(path.join(path.dirname(this.options.directory), "visual-designs")).asset(project.brief.visualDesign, true) } : {}) });
       job.pipelineJobId = pipeline.id; await this.saveJob(job); await this.watchPipeline(job);
   }
   async watchPipeline(job: StoredJob) {
     while (true) {
-      const pipeline = await this.pipeline.get(job.pipelineJobId!); job.status = pipeline.status; job.phase = pipeline.phase; job.progress = pipeline.progress; job.missingInputs = pipeline.missing_apps;
+      const pipeline = await this.pipeline.get(job.pipelineJobId!); job.status = pipeline.status; job.phase = pipeline.phase; job.progress = pipeline.progress;
       if (pipeline.status === "failed") throw new WorkbenchError(pipeline.error?.code || "analysis_failed", pipeline.error?.message || "The reference analysis did not finish.", 502);
-      if (pipeline.status === "waiting_user") {
-        let conflicts = pipeline.conflicts as Conflict[];
-        if (this.options.explainConflicts) {
-          job.status = "running"; await this.progress(job, "Explaining the choices that shape your app…");
-          try { conflicts = await this.options.explainConflicts(conflicts, (await this.raw(job.projectId)).brief, path.join(this.options.directory, "runs", job.id)); } catch { /* Saved source choices remain available when their readable projection fails. */ }
-        }
-        await this.publish(job, project => { project.pendingDecision = { id: `decision-${job.id}`, kind: "merge_choices", jobId: job.id, comparisonHash: pipeline.comparison_hash!, conflicts }; });
-        job.status = "waiting_user";
-      }
+      if (["waiting_user", "waiting_inputs"].includes(pipeline.status)) throw new WorkbenchError("obsolete_design", "Review your app plan and start a new design.", 409);
       if (pipeline.status === "succeeded") {
         await write(path.join(this.options.designs.store.directory(pipeline.design_id), "project-owner.json"), { projectId: job.projectId });
         await this.finish(job, project => {
@@ -324,7 +275,6 @@ export class ProjectService {
         return;
       }
       await this.saveJob(job);
-      if (["waiting_inputs", "waiting_user"].includes(pipeline.status)) return;
       await new Promise(resolve => setTimeout(resolve, 600));
     }
   }
@@ -345,9 +295,7 @@ export class ProjectService {
         await this.pipeline.resume(job.pipelineJobId!); await this.watchPipeline(retry);
       });
     }
-    if (project.version !== job.projectVersion || project.activeJobId !== id) throw new WorkbenchError("stale_project", "The app profile changed. Start a new task.", 409);
-    if (job.status !== "waiting_inputs" || !job.pipelineJobId) throw new WorkbenchError("invalid_resume", "This task is not waiting for reference files.", 409);
-    await this.pipeline.resume(job.pipelineJobId); job.status = "queued"; await this.saveJob(job); this.launch(() => this.run(job, j => this.watchPipeline(j))); return this.job(id);
+    throw new WorkbenchError("invalid_resume", "This task cannot be resumed. Review your app plan to continue.", 409);
   }
   async confirm(id: string, decisionId: string, input: z.infer<typeof ConfirmAction>) {
     const project = await this.raw(id), decision = project.pendingDecision;
@@ -358,22 +306,10 @@ export class ProjectService {
     }
     if (decision.kind === "high_level_changes") {
       return this.start(id, "confirm", { ...input, decisionId }, async job => {
-        await this.finish(job, async project => { if (project.highLevelDesign?.revision !== decision.baseRevision || input.baseRevision !== decision.baseRevision) throw new WorkbenchError("stale_revision", "Review changes for the current design.", 409); await this.saveOutline(project, decision.document, decision.baseUiMapping); project.highLevelFeedback = decision.response; });
+        await this.finish(job, async project => { if (project.highLevelDesign?.revision !== decision.baseRevision || input.baseRevision !== decision.baseRevision) throw new WorkbenchError("stale_revision", "Review changes for the current design.", 409); await this.saveOutline(project, decision.document); project.highLevelFeedback = decision.response; });
       });
     }
-    if (decision.kind === "merge_choices") {
-      const file = path.join(this.options.directory, "job-index.json");
-      return withLock(`${file}.lock`, async () => {
-        const index = await exists(file) ? await json(file) : {}, indexKey = `${id}:${input.requestKey}`, signature = semanticHash({ type: "confirm", input: { ...input, decisionId } });
-        if (index[indexKey]) { if (index[indexKey].signature !== signature) throw new WorkbenchError("idempotency_conflict", "This request key was used for other choices.", 409); return this.job(index[indexKey].id); }
-        const current = await this.raw(id);
-        if (current.version !== input.expectedVersion || current.pendingDecision?.id !== decisionId) throw new WorkbenchError("stale_project", "Reload your app before confirming.", 409);
-        const job = await this.storedJob(decision.jobId);
-        await this.pipeline.confirm(job.pipelineJobId!, decision.comparisonHash, input.selections || []);
-        index[indexKey] = { id: job.id, signature }; await write(file, index);
-        await this.publish(job, p => { p.pendingDecision = null; }); job.status = "queued"; await this.saveJob(job); this.launch(() => this.run(job, j => this.watchPipeline(j))); return this.job(job.id);
-      }, 2000);
-    }
+    if (decision.kind === "merge_choices") throw new WorkbenchError("obsolete_design", "Review your app plan and start a new design.", 409);
     // A proposal awaiting confirmation is not an active model job.
     return this.start(id, "confirm", { ...input, decisionId }, async job => {
       const p = await this.raw(id);
@@ -387,9 +323,9 @@ export class ProjectService {
       if (project.highLevelDesign && this.options.highLevel) {
         if (project.highLevelDesign.revision !== input.baseRevision) throw new WorkbenchError("stale_revision", "Use the current high-level design.", 409);
         await this.progress(job, "Previewing your design changes…");
-        const result = await this.options.highLevel(project, path.join(this.options.directory, "runs", job.id), { text: input.text, document: project.highLevelDesign.document }, project.highLevelDesign.baseUiReference ? await readBaseUiEvidence(this.options.directory, project.id, project.highLevelDesign.baseUiReference.id) : undefined);
+        const result = await this.options.highLevel(project, path.join(this.options.directory, "runs", job.id), { text: input.text, document: project.highLevelDesign.document });
         const document = result.document ? HighLevelDocument.parse(result.document) : null;
-        await this.finish(job, project => { project.highLevelFeedback = result.response; project.pendingDecision = document ? { id: `outline-${job.id}`, kind: "high_level_changes", baseUiMapping: result.baseUiMapping, baseRevision: input.baseRevision, document, response: result.response } : null; }); return;
+        await this.finish(job, project => { project.highLevelFeedback = result.response; project.pendingDecision = document ? { id: `outline-${job.id}`, kind: "high_level_changes", baseRevision: input.baseRevision, document, response: result.response } : null; }); return;
       }
       if (!project.designId || project.needsDesign) throw new WorkbenchError("design_required", "Generate a design matching the app profile before requesting changes.", 422);
       const proposal = await this.options.designs.createProposal(project.designId, ChangeRequest.parse({ base_revision: input.baseRevision, idempotency_key: input.requestKey, text: input.text, edits: input.edits }), job.id);
@@ -397,7 +333,7 @@ export class ProjectService {
     });
   }
   async dismiss(id: string, expectedVersion: number) {
-    await this.mutate(id, p => { if (!["design_changes", "high_level_changes"].includes(p.pendingDecision?.kind || "")) throw new WorkbenchError("invalid_decision", "Resolve the initial product choices to continue.", 409); p.pendingDecision = null; p.version++; }, expectedVersion); return this.get(id);
+    await this.mutate(id, p => { if (!p.pendingDecision) throw new WorkbenchError("invalid_decision", "Resolve the initial product choices to continue.", 409); p.pendingDecision = null; p.version++; }, expectedVersion); return this.get(id);
   }
   restore(id: string, input: z.infer<typeof RestoreAction>) {
     return this.start(id, "restore", input, async job => { const project = await this.raw(id); if (!project.designId) throw new WorkbenchError("design_required", "Create a design first.", 422);
@@ -406,7 +342,7 @@ export class ProjectService {
       job.request.designOwner = owner; await this.saveJob(job);
       const restored = await this.options.designs.restore(owner, RestoreRequest.parse({ base_revision: current.revision, target_revision: input.targetRevision, idempotency_key: input.requestKey }));
       const snapshotFile = path.join(this.options.directory, "profiles", id, `${input.targetRevision}.json`), snapshot = await exists(snapshotFile) ? await json(snapshotFile) : null;
-      await this.finish(job, p => { if (p.designId !== owner && p.designId && p.currentDesignRevision) p.designHistory = [...(p.designHistory || []), { designId: p.designId, revision: p.currentDesignRevision }]; p.designId = owner; p.currentDesignRevision = restored.revision; p.pendingDecision = null; p.approvedRevision = null; p.needsDesign = false; if (snapshot) { p.brief = snapshot.brief; p.references = snapshot.references; p.featurePreferences = snapshot.featurePreferences; p.baseUiReference = snapshot.baseUiReference; p.needsResearch = snapshot.needsResearch; } p.brief.name = restored.document.title.slice(0, 60); p.brief.audience = restored.document.audience.slice(0, 600); p.brief.purpose = restored.document.summary.slice(0, 600); }); });
+      await this.finish(job, p => { if (p.designId !== owner && p.designId && p.currentDesignRevision) p.designHistory = [...(p.designHistory || []), { designId: p.designId, revision: p.currentDesignRevision }]; p.designId = owner; p.currentDesignRevision = restored.revision; p.pendingDecision = null; p.approvedRevision = null; p.needsDesign = false; if (snapshot) { p.brief = snapshot.brief; p.references = snapshot.references; p.featurePreferences = snapshot.featurePreferences; p.needsResearch = snapshot.needsResearch; } p.brief.name = restored.document.title.slice(0, 60); p.brief.audience = restored.document.audience.slice(0, 600); p.brief.purpose = restored.document.summary.slice(0, 600); }); });
   }
   async buildInput(id: string, revision?: string) {
     const project = await this.raw(id); if (!project.designId || project.needsDesign) throw new WorkbenchError("design_required", "Generate the design for your current app profile first.", 422);
@@ -475,7 +411,7 @@ export class ProjectService {
           await this.finish(job, p => {
             if (p.designId !== owner && p.designId && p.currentDesignRevision) p.designHistory = [...(p.designHistory || []), { designId: p.designId, revision: p.currentDesignRevision }];
             p.designId = owner; p.currentDesignRevision = view.revision; p.pendingDecision = null; p.approvedRevision = null; p.needsDesign = false;
-            if (snapshot) { p.brief = snapshot.brief; p.references = snapshot.references; p.featurePreferences = snapshot.featurePreferences; p.baseUiReference = snapshot.baseUiReference; p.needsResearch = snapshot.needsResearch; }
+            if (snapshot) { p.brief = snapshot.brief; p.references = snapshot.references; p.featurePreferences = snapshot.featurePreferences; p.needsResearch = snapshot.needsResearch; }
             p.brief.name = view.document.title.slice(0, 60); p.brief.audience = view.document.audience.slice(0, 600); p.brief.purpose = view.document.summary.slice(0, 600);
           }); continue;
         }
@@ -486,7 +422,7 @@ export class ProjectService {
         if (await exists(dir)) for (const name of await fs.readdir(dir)) if (/^change-[a-f\d-]{36}\.json$/.test(name)) { const proposal = await json(path.join(dir, name)); if (proposal.source_job_id === job.id) found = await this.options.designs.proposal(project.designId, proposal.id); }
         if (found) { const proposal = found; await this.finish(job, p => { p.pendingDecision = { id: proposal.id, kind: "design_changes", proposal: publicProposal(proposal) }; }); continue; }
       }
-      job.status = "failed"; job.error = { code: "interrupted", message: "This task was interrupted. Saved research and design revisions are preserved; retry the step." }; await this.saveJob(job);
+      job.status = "failed"; job.error = { code: "interrupted", message: "This task was interrupted. Saved design revisions are preserved; retry the step." }; await this.saveJob(job);
       await this.mutate(job.projectId, p => { if (p.activeJobId === job.id) { p.activeJobId = null; p.version++; if (p.latestBuild?.id === job.id) p.latestBuild.status = "failed"; } });
     }
   }

@@ -4,7 +4,7 @@ import { z, WorkbenchError } from "../../pipeline/dist/src/integration.js";
 import { REFERENCE_DOMAIN, packageId } from "../../shared/market";
 import type { MarketApp, MarketResult } from "../../shared/market";
 import { claudeOptionsFromEnv, createFeatureService } from "./adapters/claude";
-import { marketOptionsFromEnv } from "./adapters/market";
+import path from "node:path";
 import type { SignalsStore } from "./adapters/signals";
 import { readBody, send } from "./http";
 import type { ApiPlugin } from "./http";
@@ -32,11 +32,13 @@ export function referenceInput(query: string) {
 }
 
 export function referenceAppsApi(env: Record<string, string | undefined>, frontendDir: string, signals: SignalsStore): ApiPlugin {
-  const { python, scannerDir } = marketOptionsFromEnv(env, frontendDir);
+  const listingDir = path.resolve(frontendDir, env.MELD_MARKET_DIR || "..");
+  const interpreter = process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python";
+  const python = env.MELD_MARKET_PYTHON || path.join(listingDir, interpreter);
   const features = createFeatureService(claudeOptionsFromEnv(env, frontendDir));
   async function readListing(action: "lookup" | "listing", value: string, signal: AbortSignal) {
     try {
-      const { stdout } = await run(python, ["-m", "app_market.reference", action, value], { cwd: scannerDir, timeout: 30000, maxBuffer: 128_000, signal });
+      const { stdout } = await run(python, ["-m", "app_market.reference", action, value], { cwd: listingDir, timeout: 30000, maxBuffer: 128_000, signal });
       return JSON.parse(stdout) as unknown;
     } catch {
       throw new WorkbenchError("listing_unavailable", "Google Play did not respond. Try again or continue with your description.", 502);

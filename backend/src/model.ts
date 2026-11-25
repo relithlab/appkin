@@ -2,7 +2,7 @@ import { conceptUiImages, conceptUiInstructions } from "../../pipeline/src/conce
 import { selectedModel } from "./model-selection";
 import path from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
-import { executeClaudeCli, parseClaudeCli, claudeJsonSchema, executeCodex, parseCodex, codexJsonSchema, baseUiImages, z, write, fileSha, WorkbenchError } from "../../pipeline/dist/src/integration.js";
+import { executeClaudeCli, parseClaudeCli, claudeJsonSchema, executeCodex, parseCodex, codexJsonSchema, z, write, fileSha, WorkbenchError } from "../../pipeline/dist/src/integration.js";
 
 export async function modelJson<T>(directory: string, label: string, instructions: string, data: unknown, schema: z.ZodType<T>, outputLimit = 16000, reasoningEffort = "low", timeout = 600000, model = process.env.MELD_CLAUDE_MODEL || "claude-sonnet-5", signal?: AbortSignal, provider: "claude_cli" | "codex_cli" = "claude_cli", images: string[] = []): Promise<T> {
   const approvedConcept = (data as any)?.approvedDesign?.brief?.market_signals?.approved_concept;
@@ -51,6 +51,6 @@ export async function buildModelJson<T>(directory: string, label: string, instru
   const model = provider === "codex_cli" ? process.env.MELD_CODEX_BUILD_MODEL || "gpt-6.1-sol" : process.env.MELD_CLAUDE_BUILD_MODEL || process.env.MELD_CLAUDE_MODEL || "claude-sonnet-5";
   const feedback = (data as any)?.conceptFeedback;
   if (feedback && await fileSha(feedback.path) !== feedback.sha256) throw new WorkbenchError("concept_feedback_changed", "The failed APK screenshot changed before its repair.", 409);
-  const images = [...await baseUiImages((data as any)?.approvedDesign?.brief?.market_signals?.base_ui), ...await conceptUiImages((data as any)?.approvedDesign?.brief?.market_signals?.approved_concept), ...evidenceImages, ...(feedback ? [feedback.path] : [])];
+  const images = [...await conceptUiImages((data as any)?.approvedDesign?.brief?.market_signals?.approved_concept), ...evidenceImages, ...(feedback ? [feedback.path] : [])];
   return modelJson(directory, label, instructions + conceptUiInstructions, data, schema, outputLimit, reasoningEffort, timeout, model, undefined, provider, images);
 }

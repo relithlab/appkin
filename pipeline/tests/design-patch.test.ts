@@ -8,7 +8,6 @@ import { fixtureData, comparison } from './fixtures/workbench.js';
 import { synthesize } from '../src/design.js';
 import { write, json } from '../src/storage.js';
 import type { Claude } from '../src/claude.js';
-import { validateRun } from '../src/validate.js';
 
 it('applies narrow design edits without changing the source or unrelated fields', () => {
   const original = fixtureData().design;
@@ -62,7 +61,8 @@ it.each([
   ['codex_cli', 'references'], ['claude_cli', 'references'],
 ] as const)('%s resumes a recorded %s repair and rejects altered repair output', async (provider, kind) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'design-patch-recovery-')), data = fixtureData();
-  data.decisions.chosen_by = provider === 'codex_cli' ? 'codex_proxy' : 'claude_proxy';
+  data.decisions.selections = [];
+  data.design.decisions = [];
   if (kind === 'references') data.design.scope.core_tasks = [];
   const state: any = { config: { provider }, stages: {}, calls: [], fingerprint: { digest: 'synthetic' } };
   const { pages, visual, compose, ...core } = data.design;
@@ -79,28 +79,23 @@ it.each([
     const model = { provider, prompt: async () => 'synthetic', ask: async (label: string) => {
       labels.push(label); const entry = { id: `request-${state.calls.length}`, stage: label, success: false }; state.calls.push(entry);
       let result;
-      if (label === 'compare') result = comparison;
-      else if (label === 'decide') result = data.decisions;
-      else if (label === repairLabel) result = kind === 'references' ? referencePatch : patch;
+      if (label === repairLabel) result = kind === 'references' ? referencePatch : patch;
       else if (label === 'design-review-patched-1' && interrupt) throw new Error('Review interrupted');
       else if (label === 'design-review-resumed-2') result = { passed: true, issues: [], limitations: ['Synthetic review'] };
       else throw new Error(`Unexpected regeneration ${label}`);
       entry.success = true; await write(path.join(dir, 'calls', entry.id, 'parsed.json'), result); return result;
     } } as unknown as Claude;
-    await expect(synthesize(dir, state, model, data.brief, [])).rejects.toThrow('Review interrupted');
-    interrupt = false; await synthesize(dir, state, model, data.brief, []);
-    expect(labels).toEqual(['compare', 'decide', repairLabel, 'design-review-patched-1', 'design-review-resumed-2']);
+    await expect(synthesize(dir, state, model, data.brief)).rejects.toThrow('Review interrupted');
+    interrupt = false; await synthesize(dir, state, model, data.brief);
+    expect(labels).toEqual([repairLabel, 'design-review-patched-1', 'design-review-resumed-2']);
     const final = await json(path.join(dir, 'final/final-design.json'));
     expect(final).toEqual(kind === 'references' ? applyDesignReferenceRepair(data.design, referencePatch, data.brief.core_tasks, data.decisions.selections.map(s => s.option_id)) : applyDesignPatch(data.design, patch));
     const assembly = await json(path.join(dir, 'synthesis/design-assembly.json'));
     expect(assembly.provider).toBe(provider);
     expect(assembly.patch_calls).toHaveLength(1); expect(assembly.parsed_patch_sha256[0].sha256).toMatch(/^[a-f\d]{64}$/);
     await write(path.join(dir, 'apps.lock.json'), []); await write(path.join(dir, 'brief.json'), data.brief);
-    const validation = await validateRun(dir);
-    expect(validation.errors.filter((e: string) => /[Dd]esign (repair|fragment)|model-generated fragments/.test(e))).toEqual([]);
     delete state.stages.design;
     await write(path.join(dir, 'calls', assembly.patch_calls[0], 'parsed.json'), { edits: [{ path: ['title'], format: 'text', value: 'Tampered' }] });
-    expect((await validateRun(dir)).errors.join()).toContain('Design repair changed');
-    await expect(synthesize(dir, state, model, data.brief, [])).rejects.toThrow();
+    await expect(synthesize(dir, state, model, data.brief)).rejects.toThrow();
   } finally { await fs.rm(dir, { recursive: true, force: true }); }
 });

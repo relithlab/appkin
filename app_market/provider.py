@@ -3,16 +3,9 @@
 from __future__ import annotations
 
 import ssl
-from typing import Any, Protocol
+from typing import Any
 from urllib.request import urlopen
 
-
-class MarketProvider(Protocol):
-    def search(self, query: str, *, country: str, language: str) -> list[dict[str, Any]]: ...
-
-    def listing(self, app_id: str, *, country: str, language: str) -> dict[str, Any]: ...
-
-    def reviews(self, app_id: str, *, country: str, language: str) -> list[dict[str, Any]]: ...
 
 
 # Version 1.2.7 changes ssl's process-wide default on import. Restore the caller's
@@ -35,16 +28,10 @@ scraper_request.urlopen = _bounded_urlopen
 
 
 class GooglePlayProvider:
-    """Fetch live public listings and at most 100 newest reviews per app."""
+    """Resolve exact app names and fetch selected store listings."""
 
     def search(self, query: str, *, country: str, language: str) -> list[dict[str, Any]]:
         return scraper.search(query, n_hits=30, country=country, lang=language)
 
     def listing(self, app_id: str, *, country: str, language: str) -> dict[str, Any]:
         return scraper.app(app_id, country=country, lang=language)
-
-    def reviews(self, app_id: str, *, country: str, language: str) -> list[dict[str, Any]]:
-        rows, _ = scraper.reviews(
-            app_id, country=country, lang=language, sort=scraper.Sort.NEWEST, count=100,
-        )
-        return rows[:100]

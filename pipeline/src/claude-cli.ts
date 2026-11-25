@@ -1,4 +1,4 @@
-import { imageMediaType } from './base-ui.js';
+import { imageMediaType } from './image-media.js';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { promises as fs } from 'node:fs';

@@ -4,23 +4,16 @@ import type { AddressInfo } from "node:net";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { marketApi } from "../server/market";
 import { claudeApi } from "../server/claude";
-import { marketApi as backendMarketApi } from "../../backend/src/adapters/market";
 import { claudeApi as backendClaudeApi } from "../../backend/src/adapters/claude";
 import type { Middleware } from "../../backend/src/http";
-import { scannerReport } from "./market-data";
 
 const providers = [
-  { name: "studio search", kind: "market", factory: marketApi },
-  { name: "backend search", kind: "market", factory: backendMarketApi },
   { name: "studio summaries", kind: "claude", factory: claudeApi },
   { name: "backend summaries", kind: "claude", factory: backendClaudeApi },
 ] as const;
 const input = { domain: "Notes & lists", apps: [{ appId: "com.example.notes", title: "Notes", summary: "Keep notes offline.", description: "Write and save notes." }] };
-const outcome = (kind: string) => kind === "market"
-  ? { code: 0, stderr: "", report: scannerReport("Notes & lists") }
-  : { code: 0, stderr: "", stdout: JSON.stringify({ structured_output: { apps: [{ app_id: "com.example.notes", features: [] }] } }) };
+const outcome = () => ({ code: 0, stderr: "", stdout: JSON.stringify({ structured_output: { apps: [{ app_id: "com.example.notes", features: [] }] } }) });
 
 async function serve(provider: typeof providers[number], overrides: Record<string, unknown>) {
   let middleware!: Middleware, received = 0, disconnected = 0;
@@ -36,7 +29,7 @@ async function serve(provider: typeof providers[number], overrides: Record<strin
     void middleware(req, res, () => { res.writeHead(404); res.end(); });
   });
   await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
-  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/${provider.kind === "market" ? "market/scan" : "claude/features"}`;
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/claude/features`;
   return {
     counts: () => ({ received, disconnected }),
     post: (signal?: AbortSignal) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...input, refresh: true }), signal }),
@@ -51,7 +44,7 @@ for (const provider of providers) {
     const available = async () => { checking = true; await gate; return true; };
     const api = await serve(provider, {
       probe: available, auth: async () => ({ loggedIn: await available() }),
-      runner: async () => { calls++; return outcome(provider.kind); },
+      runner: async () => { calls++; return outcome(); },
     });
     const controller = new AbortController();
     const abandoned = api.post(controller.signal).catch(error => error);
@@ -71,7 +64,7 @@ for (const provider of providers) {
     const runner = (...args: any[]) => new Promise(resolve => {
       calls++;
       const signal: AbortSignal = args.at(-1);
-      const done = () => resolve(outcome(provider.kind));
+      const done = () => resolve(outcome());
       releases.push(done);
       if (released || signal.aborted) done();
       else signal.addEventListener("abort", done, { once: true });

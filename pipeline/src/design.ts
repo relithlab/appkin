@@ -2,16 +2,15 @@ import path from 'node:path';
 import { promises as fs } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { Claude } from './claude.js';
-import { Comparison, Decisions, UnifiedDesign, Review } from './schemas.js';
+import { Decisions, UnifiedDesign, Review } from './schemas.js';
 import { write, json, sha, fileSha, exists } from './storage.js';
-import { validateComparison, validateDecisions, validateDesign } from './validate.js';
+import { validateDesign } from './validate.js';
 import { renderDesign } from './render.js';
 import { stage } from './state.js';
 import { DesignPatch, applyDesignPatch } from './design-patch.js';
 import { DesignReferenceRepair, applyDesignReferenceRepair } from './design-repair.js';
 import { designErrors } from './workbench/validation.js';
 import { zodTextFormat } from 'openai/helpers/zod';
-import { loadReferenceObservations } from './observation.js';
 const DesignCore=UnifiedDesign.omit({pages:true,visual:true,compose:true});
 const DesignPages=UnifiedDesign.pick({pages:true});
 const DesignContracts=UnifiedDesign.pick({visual:true,compose:true});
@@ -110,43 +109,18 @@ async function codexDesign(run:string,state:any,model:Claude,base:any,comparison
   }
   throw new Error('Design remains draft after two targeted repairs');
 }
-export async function synthesize(run: string, state: any, claude: Claude, brief: any, specs: any[]) {
-  const listingOnly = brief.market_signals?.classification === "user_supplied_listings";
-  const observations = listingOnly ? [] : await loadReferenceObservations(run);
-  if (observations.length) {
-    brief.market_signals = { ...brief.market_signals, reference_observations: observations };
-    await write(path.join(run, 'brief.json'), brief);
-  }
+export async function synthesize(run: string, state: any, claude: Claude, brief: any) {
+  const specs: any[] = [];
   const base = { brief, specs };
   const dir = path.join(run, 'synthesis');
-  let comparison: any, decisions: any;
-  await stage(run, state, 'compare', ['synthesis/comparison.json'], async () => {
-    comparison = listingOnly ? { tasks: [], conflicts: [], coverage: [] } : await claude.ask('compare', await claude.prompt('compare'), base, Comparison, c => validateComparison(c, specs));
-    await write(path.join(dir, 'comparison.json'), comparison); await write(path.join(dir, 'conflicts.json'), comparison.conflicts);
-  }, async () => validateComparison(await json(path.join(dir, 'comparison.json')), specs));
-  comparison = await json(path.join(dir, 'comparison.json'));
-  if (state.human_decisions && comparison.conflicts.length && !(await exists(path.join(run, 'human-decisions.json')))) return 'waiting_user';
-  await stage(run, state, 'decide', ['synthesis/decisions.json'], async () => {
-    if (listingOnly) {
-      await write(path.join(dir, 'decisions.json'), Decisions.parse({
-        chosen_by: 'user', selections: [],
-        global_consistency: { offline: true, features_within_limit: true, navigation_within_limit: true, compatible: true, explanation: 'The user approved the high-level design as the scope for implementation.' },
-      }));
-      return;
-    }
-    if (state.human_decisions) {
-      decisions = comparison.conflicts.length ? Decisions.parse(await json(path.join(run, 'human-decisions.json'))) : {
-        chosen_by: 'user', selections: [], global_consistency: { offline: true, features_within_limit: true, navigation_within_limit: true, compatible: true, explanation: 'No source-app conflicts require a user choice.' },
-      };
-      if (decisions.chosen_by !== 'user') throw new Error('User choices are required for this run');
-      const errors = validateDecisions(decisions, comparison, specs); if (errors.length) throw new Error(errors.join('; '));
-      await write(path.join(dir, 'decisions.json'), decisions); return;
-    }
-    const chosen_by = claude.provider === 'codex_cli' ? 'codex_proxy' : claude.provider === 'openai' ? 'openai_proxy' : 'claude_proxy';
-    decisions = await claude.ask('decide', await claude.prompt('decide'), { ...base, comparison, chosen_by }, Decisions, d => [...validateDecisions(d, comparison, specs), ...(d.chosen_by === chosen_by ? [] : ['Decision provider identity mismatch'])]);
-    await write(path.join(dir, 'decisions.json'), decisions);
-  }, async () => validateDecisions(await json(path.join(dir, 'decisions.json')), comparison, specs));
-  decisions = await json(path.join(dir, 'decisions.json'));
+  // Keep the saved revision format readable by existing projects.
+  const comparison = { tasks: [], conflicts: [], coverage: [] };
+  const decisions = Decisions.parse({
+    chosen_by: 'user', selections: [],
+    global_consistency: { offline: true, features_within_limit: true, navigation_within_limit: true, compatible: true, explanation: 'The user approved the high-level design.' },
+  });
+  await write(path.join(dir, 'comparison.json'), comparison);
+  await write(path.join(dir, 'decisions.json'), decisions);
   await stage(run, state, 'design', ['final/final-design.json', 'final/design.md', 'final/wireframes.html', 'synthesis/design-review.json'], async () => {
     if(claude.provider==='codex_cli' || claude.provider==='claude_cli'){await codexDesign(run,state,claude,base,comparison,decisions);return;}
     let design: any = await claude.ask('design', await claude.prompt('design'), { ...base, comparison, decisions }, UnifiedDesign, d => validateDesign(d, brief, decisions, specs));
