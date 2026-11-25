@@ -2,9 +2,9 @@
 
 <h1 align="center">Appkin Community</h1>
 
-<p align="center"><strong>Build and revise an Android app on your computer.</strong></p>
+<p align="center"><strong>Build your first Android app by describing what you need.</strong></p>
 
-<p align="center">Start with a description or bring Google Play references. Choose the features that fit, and review your design before building an APK.</p>
+<p align="center">Appkin is designed for people new to coding, app development, and AI prompts. Start with an everyday problem in your own words, then choose the features you want and review a design before you build.</p>
 
 <p align="center">
   <a href="#how-appkin-works">How it works</a> ·
@@ -13,6 +13,8 @@
 </p>
 
 ## How Appkin works
+
+A home baker can start with “I need one place to track cake orders and pickup times.” Appkin turns that into a plan she can read and edit. Once she tries the app, she can describe what she wants to change and rebuild the same project.
 
 | Step | What you do |
 | --- | --- |
