@@ -7,7 +7,6 @@
 <p align="center">Start with a description or bring Google Play references. Choose the features that fit, and review your design before building an APK.</p>
 
 <p align="center">
-  <a href="#bakesy-walkthrough">Bakesy walkthrough</a> ·
   <a href="#how-appkin-works">How it works</a> ·
   <a href="#try-appkin-on-the-web">Try the web app</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -15,25 +14,6 @@
 </p>
 
 <p align="center"><a href="https://recast.relithlab.com/"><strong>Open Appkin on the web →</strong></a></p>
-
-## Bakesy walkthrough
-
-Mina needs one place to record cake orders. She types **Bakesy**, confirms the Google Play listing, and chooses **Custom order forms**. She adapts the form to four fields that match her work: customer, flavor, size, and pickup time.
-
-![Appkin lists the Bakesy name match for the user to confirm.](docs/demos/bakesy-lookup.png)
-
-![The selected Bakesy order form feature with the baker’s own four fields.](docs/demos/bakesy-feature.png)
-
-Appkin turns the selected fields into a design Mina can review before building.
-
-![Design review for Mina’s Order Pad with the four-field form and local saved orders.](docs/demos/bakesy-design.png)
-
-Mina installs the APK, records two orders, and finds both under **Saved orders** after reopening the app. She then asks Appkin to rename the screen to **Bakery Pickups**, installs the revised APK over the first, and opens the same saved orders.
-
-<p>
-  <img src="docs/demos/bakesy-saved-orders.png" width="270" alt="Two cake orders saved in Mina’s Android app" />
-  <img src="docs/demos/bakesy-pickup-orders.png" width="270" alt="The rebuilt Android app with its updated Bakery Pickups heading" />
-</p>
 
 ## How Appkin works
 

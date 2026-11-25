@@ -46,7 +46,7 @@ npm --prefix frontend test
 ./.venv/bin/python -m compileall -q app_market
 ```
 
-API and browser tests cover reference selection, project state, design approval, ownership, and downloads. The [Bakesy walkthrough](../README.md#bakesy-walkthrough) shows the complete flow with a real listing and Android builds.
+API and browser tests cover reference selection, project state, design approval, ownership, and downloads.
 
 ### Local Android verification
 
