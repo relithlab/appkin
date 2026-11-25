@@ -151,7 +151,7 @@ export default function ProjectWorkspace() {
             {job?.progress && <PipelineStatus progress={job.progress} />}
 
             {project.needsResearch && !busy && <div className="studio-card"><h2>Finish describing your app.</h2><p>Start with a description and Appkin can find references for your design.</p><button className="studio-button primary" onClick={() => navigate("describe")}>Edit your idea <Icon name="ArrowRight" size={16} /></button></div>}
-            {referenceApps.length > 0 && <details className="studio-card studio-details" open={automaticReferences || undefined}>
+            {referenceApps.length > 0 && <details className={`studio-card studio-details${automaticReferences ? " studio-reference-results" : ""}`} open={automaticReferences || undefined}>
               <summary>{automaticReferences ? "Used in your design" : "Reference apps found for this project"}</summary>
               <ReferenceApps apps={referenceApps} additionalApps={additionalReferences} automatic={automaticReferences} />
             </details>}
