@@ -4,7 +4,7 @@
 
 <p align="center"><strong>No coding or prompt-writing experience needed.</strong></p>
 
-<p align="center">Describe what you need in your own words. Appkin helps you choose features, review a design you can understand, and keep improving the same app after you try it.</p>
+<p align="center">Describe what you need in your own words. Appkin finds relevant examples, drafts a design you can review, and helps you keep improving the same app after you try it.</p>
 
 <p align="center">
   <a href="#watch-the-demos">Watch the demos</a> ·
@@ -35,7 +35,7 @@ An upcoming capital call prompts Alex to build an app that brings his holdings, 
 ## How Community works
 
 1. **Describe your idea.** Start with what you want to get done, in your own words.
-2. **Choose the features.** Add your own ideas or bring up to five reference apps by name or Google Play link. Pick the features you want to adapt.
+2. **Research and draft.** Appkin finds relevant Android apps, then uses their listings to draft a design around your idea.
 3. **Review the design.** Read through the screens and workflows, make changes, and approve the plan when it fits.
 4. **Build, try, and refine.** Download the APK and try it on Android. Describe what you want to change and rebuild the same project.
 
@@ -78,6 +78,6 @@ Appkin Community is built by Relith Lab and released under the [Apache License 2
 
 ## Try the full Appkin experience
 
-Want some help deciding what to build? Tell Appkin what you’re trying to do. It asks a few questions, automatically researches existing apps, and recommends references. Compare what those apps do, choose the features worth adapting, and try your own Android app in the browser as you make it your own.
+Explore references in more depth with the full version of Appkin. Compare apps, choose the individual features you want to adapt, and try your own Android app in the browser.
 
 [**Try the full version of Appkin**](https://recast.relithlab.com/) with your beta access code.

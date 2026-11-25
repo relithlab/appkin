@@ -8,7 +8,7 @@ export function handoffBody(draft: Draft) {
   const apps = listings.flatMap(listing => listing.apps);
   const references = apps.map(app => ({
     appId: app.appId,
-    features: listedFeatureChoices(app).filter(feature => draft.selected[app.appId]?.includes(feature.id)).map(({ id, name, description }) => ({ id, name, description })),
+    features: draft.featureMode === "automatic" ? [] : listedFeatureChoices(app).filter(feature => draft.selected[app.appId]?.includes(feature.id)).map(({ id, name, description }) => ({ id, name, description })),
   }));
   const base = apps.find(app => app.appId === draft.baseAppId);
   const chosen = [...references.flatMap(app => app.features), ...(draft.customFeatures || [])];
@@ -19,7 +19,7 @@ export function handoffBody(draft: Draft) {
   const input = draft.idea?.trim() || fallback;
   if (!input || !draft.name.trim()) throw new Error("Describe your app or choose reference features first.");
   return {
-    ...(base ? { baseAppId: base.appId } : {}),
+    ...(draft.featureMode === "automatic" ? { featureMode: draft.featureMode } : base ? { baseAppId: base.appId } : {}),
     brief: { ...(draft.visualDesign ? { visualDesign: draft.visualDesign } : {}), input, name: draft.name.trim(), audience: draft.audience, purpose: input.slice(0, 600), goal: draft.goal, style: draft.style, domains: apps.length ? [REFERENCE_DOMAIN] : [] },
     scanIds: listings.map(listing => listing.scanId!),
     references,

@@ -93,5 +93,11 @@ function claudeCliLoggedIn() {
   try { return JSON.parse(result.stdout).loggedIn === true; } catch { return true; }
 }
 export function defaultAvailability(env: Record<string, string | undefined>) {
-  return async () => ({ uiReviewConfigured: false, referenceObservationConfigured: false, researchAvailable: false, designAvailable: selectedModel() ? (await probeConnection(selectedModel()!.provider)).loggedIn : claudeCliLoggedIn(), buildAvailable: await fs.access(path.join(env.MELD_ANDROID_SDK || env.ANDROID_HOME || env.ANDROID_SDK_ROOT || "", "platforms/android-35/android.jar")).then(() => true, () => false) && await fs.access(path.join(env.JAVA_HOME || "", "bin/java")).then(() => true, () => false) });
+  return async () => {
+    const model = selectedModel();
+    const designAvailable = model ? (await probeConnection(model.provider)).loggedIn : claudeCliLoggedIn();
+    const buildAvailable = await fs.access(path.join(env.MELD_ANDROID_SDK || env.ANDROID_HOME || env.ANDROID_SDK_ROOT || "", "platforms/android-35/android.jar")).then(() => true, () => false)
+      && await fs.access(path.join(env.JAVA_HOME || "", "bin/java")).then(() => true, () => false);
+    return { uiReviewConfigured: false, referenceObservationConfigured: false, researchAvailable: designAvailable, designAvailable, buildAvailable };
+  };
 }

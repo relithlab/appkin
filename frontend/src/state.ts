@@ -7,6 +7,7 @@ export type Draft = {
   version: 1;
   idea?: string;
   referenceListings?: MarketResult[];
+  featureMode?: "automatic";
   workspaceId?: string;
   customFeatures?: { id: string; name: string; description: string }[];
   projectId?: string;

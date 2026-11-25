@@ -1,150 +1,76 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { Icon } from "./icons";
-import ReferenceApps, { FeatureMix } from "./ReferenceApps";
 import { emptyDraft, loadDraft, storageKey } from "./state";
 import type { Draft } from "./state";
-import { marketReferenceApp } from "./market";
 import type { MarketResult } from "./market";
-import type { Brief, FeatureRequest } from "../../shared/contracts";
+import type { Brief } from "../../shared/contracts";
 
-type Candidate = { appId: string; title: string; developer: string };
-type Props = { initialBrief?: Brief; projectId?: string; savedReferences?: MarketResult[]; savedBaseAppId?: string; savedSelections?: Record<string, string[]>; savedFeatures?: FeatureRequest[]; busy: boolean; confirm: (draft: Draft) => Promise<void> };
+type Research = { name: string; references: { reference: MarketResult }[] };
+type Props = { initialBrief?: Brief; projectId?: string; busy: boolean; confirm: (draft: Draft) => Promise<void> };
 
-export default function StudioDiscovery({ initialBrief, projectId, savedReferences, savedBaseAppId, savedSelections, savedFeatures, busy, confirm }: Props) {
+export default function StudioDiscovery({ initialBrief, projectId, busy, confirm }: Props) {
   const [draft, setDraft] = useState<Draft>(() => {
     const saved = loadDraft();
-    if (saved.projectId === projectId) {
-      return {
-        ...saved, idea: saved.idea ?? (saved.description.slice(0, 3000) || initialBrief?.input || ""),
-        referenceListings: saved.referenceListings || [],
-        ...(saved.referenceListings ? {} : { baseAppId: undefined, selected: {} }),
-      };
-    }
-    return { ...emptyDraft(), name: initialBrief?.name || "", audience: initialBrief?.audience || "", idea: initialBrief?.input || "", referenceListings: savedReferences || [], baseAppId: savedBaseAppId, selected: savedSelections || {}, customFeatures: savedFeatures || [] };
+    if (saved.projectId === projectId) return { ...saved, idea: saved.idea ?? initialBrief?.input ?? "" };
+    return { ...emptyDraft(), name: initialBrief?.name || "", audience: initialBrief?.audience || "", idea: initialBrief?.input || "" };
   });
-  const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<Candidate[]>([]);
-  const [pending, setPending] = useState<"lookup" | "listing">();
-  const [feature, setFeature] = useState("");
+  const [researching, setResearching] = useState(false);
   const [error, setError] = useState("");
-  const [referenceError, setReferenceError] = useState("");
-  const listings = draft.referenceListings || [];
-  const apps = listings.flatMap(listing => listing.apps.map(app => marketReferenceApp(listing.domain, app)));
-  const custom = draft.customFeatures || [];
-  const locked = busy || Boolean(pending);
-  const hasScope = Boolean(draft.idea?.trim() || draft.baseAppId || custom.length || Object.values(draft.selected).some(ids => ids.length));
+  const active = useRef<AbortController | null>(null);
+  const idea = draft.idea?.trim() || "";
+  const locked = busy || researching;
 
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(draft));
-    } catch { /* The active draft remains in memory. */ }
-  }, [draft]);
+    try { localStorage.setItem(storageKey, JSON.stringify({ ...draft, projectId })); }
+    catch { /* The active draft remains in memory. */ }
+  }, [draft, projectId]);
+  useEffect(() => () => active.current?.abort(), []);
 
   function update(patch: Partial<Draft>) {
     setDraft(current => ({ ...current, ...patch }));
     setError("");
   }
 
-  async function lookup() {
-    if (locked || !query.trim() || apps.length >= 5) return;
-    setPending("lookup");
-    setReferenceError("");
-    setMatches([]);
-    try {
-      const found = await api<{ apps: Candidate[] }>("/api/reference-apps/lookup", { query: query.trim() });
-      setMatches(found.apps);
-      if (!found.apps.length) setReferenceError("No matching name. Try the full name or paste the Google Play link.");
-    } catch (failure) {
-      setReferenceError((failure as Error).message);
-    } finally {
-      setPending(undefined);
+  async function submit(research: boolean) {
+    if (locked || active.current || !idea) return;
+    setError("");
+    let completion = { name: "", references: [] } as Research;
+    if (research) {
+      const controller = new AbortController();
+      active.current = controller;
+      setResearching(true);
+      try {
+        completion = await api<Research>("/api/reference-apps/discover", { idea }, "POST", controller.signal);
+        if (controller.signal.aborted) return;
+      } catch (failure) {
+        if (!controller.signal.aborted) setError((failure as Error).message);
+        return;
+      } finally {
+        if (active.current === controller) {
+          active.current = null;
+          setResearching(false);
+        }
+      }
     }
-  }
-
-  async function add(appId: string) {
-    if (locked || apps.length >= 5 || apps.some(app => app.id === appId)) return;
-    setPending("listing");
-    setReferenceError("");
-    try {
-      const { reference } = await api<{ reference: MarketResult }>("/api/reference-apps/add", { appId });
-      update({ referenceListings: [...listings, reference] });
-      setMatches([]);
-      setQuery("");
-    } catch (failure) {
-      setReferenceError((failure as Error).message);
-    } finally {
-      setPending(undefined);
-    }
-  }
-
-  function remove(appId: string) {
-    const { [appId]: _removed, ...selected } = draft.selected;
-    update({
-      referenceListings: listings.map(listing => ({ ...listing, apps: listing.apps.filter(app => app.appId !== appId) })).filter(listing => listing.apps.length),
-      selected,
-      baseAppId: draft.baseAppId === appId ? undefined : draft.baseAppId,
-      customFeatures: custom.filter(item => !item.id.startsWith(`${appId}:`)),
-    });
-  }
-
-  function selectAll(appId: string, ids: string[]) {
-    update({
-      selected: { ...draft.selected, [appId]: ids },
-      customFeatures: custom.filter(item => !item.id.startsWith(`${appId}:`) || ids.includes(item.id)),
-    });
-  }
-
-  function select(appId: string, id: string, checked: boolean) {
-    const current = draft.selected[appId] || [];
-    selectAll(appId, checked ? [...new Set([...current, id])] : current.filter(item => item !== id));
-  }
-
-  async function submit() {
-    if (locked || !hasScope) return;
-    const total = Object.values(draft.selected).flat().length + custom.filter(item => !apps.some(app => app.features.some(feature => feature.id === item.id))).length;
-    if (total > 20 || custom.some(item => !item.name.trim())) {
-      setError("Choose up to 20 features and give each custom feature a name.");
-      return;
-    }
-    await confirm({ ...draft, name: draft.name.trim() || "My app" });
+    await confirm({ ...draft, idea, featureMode: "automatic", name: draft.name.trim() || completion.name || "My app", referenceListings: completion.references.map(item => item.reference) });
   }
 
   return <div className="studio-discovery">
     <section className="studio-card studio-reference-panel" aria-label="Your app idea">
       <label className="studio-input-label" htmlFor="community-idea">What should your app do?</label>
-      <textarea id="community-idea" rows={5} maxLength={3000} value={draft.idea || ""} onChange={event => update({ idea: event.target.value })} placeholder="I need one place to track cake orders, pickup times, and deposits." />
+      <textarea id="community-idea" rows={5} maxLength={3000} disabled={locked} value={draft.idea || ""} onChange={event => update({ idea: event.target.value })} placeholder="I need one place to track cake orders, pickup times, and deposits." />
+      <p className="studio-note">Tell us what you need. Appkin will find relevant Android apps and use their store listings to draft a design around your idea.</p>
       <details className="studio-details"><summary>App name and preferences</summary><div className="studio-form-grid">
-        <label>App name<input maxLength={60} value={draft.name} onChange={event => update({ name: event.target.value })} placeholder="My app" /></label>
-        <label>Who is it for?<input maxLength={600} value={draft.audience} onChange={event => update({ audience: event.target.value })} /></label>
+        <label>App name<input maxLength={60} disabled={locked} value={draft.name} onChange={event => update({ name: event.target.value })} placeholder="My app" /></label>
+        <label>Who is it for?<input maxLength={600} disabled={locked} value={draft.audience} onChange={event => update({ audience: event.target.value })} /></label>
       </div></details>
+      {researching && <div className="studio-progress" role="status"><Icon name="LoaderCircle" size={21} /><div><strong>Researching reference apps…</strong><p>Appkin is checking Google Play and finding examples that fit your idea.</p></div><button className="studio-text-button" onClick={() => active.current?.abort()}>Cancel</button></div>}
+      {error && <p className="studio-error" role="alert">{error}</p>}
+      <div className="studio-actions">
+        <button className="studio-button primary" disabled={locked || !idea} onClick={() => void submit(true)}>Research and generate design <Icon name="Sparkles" size={17} /></button>
+        <button className="studio-text-button" disabled={locked || !idea} onClick={() => void submit(false)}>Generate design from description</button>
+      </div>
     </section>
-
-    <div className="studio-selection-layout community-selection">
-      <section className="studio-card studio-reference-panel" aria-label="Reference apps">
-        <h2>Add reference apps</h2><p>Optional. Bring up to five apps you already know and pick the features you want to adapt.</p>
-        <form className="community-reference-form" onSubmit={event => { event.preventDefault(); void lookup(); }}>
-          <label className="studio-input-label" htmlFor="reference-query">App name or Google Play link</label>
-          <div className="studio-inline"><input id="reference-query" value={query} maxLength={400} disabled={locked || apps.length >= 5} onChange={event => { setQuery(event.target.value); setMatches([]); setReferenceError(""); }} placeholder="Bakesy or a Play Store link" /><button className="studio-button secondary" disabled={locked || !query.trim() || apps.length >= 5}>Look up app</button></div>
-        </form>
-        {pending && <p role="status" className="studio-note">{pending === "lookup" ? "Looking up that app…" : "Reading this Google Play listing…"}</p>}
-        {referenceError && <p role="alert" className="studio-note">{referenceError}</p>}
-        {matches.length > 0 && <ul className="community-reference-matches" aria-label="Matching app names">{matches.map(app => {
-          const added = apps.some(existing => existing.id === app.appId);
-          return <li key={app.appId}><div><strong>{app.title}</strong><small>{app.developer} · {app.appId}</small></div><button type="button" className="studio-button secondary" aria-label={`Add ${app.title}`} disabled={locked || added} onClick={() => void add(app.appId)}>{added ? "Added" : "Add reference"}</button></li>;
-        })}</ul>}
-        {apps.length > 0 && <div className="community-added-references" aria-label="Added references">{apps.map(app => <button type="button" key={app.id} className="studio-text-button" disabled={locked} aria-label={`Remove reference ${app.name}`} onClick={() => remove(app.id)}>{app.name} <Icon name="X" size={14} /></button>)}</div>}
-        <ReferenceApps apps={apps} baseAppId={draft.baseAppId} chooseBase={id => update({ baseAppId: id })} selections={draft.selected} custom={custom} disabled={locked} select={select} selectAll={selectAll} customize={(appId, item) => update({ selected: { ...draft.selected, [appId]: [...new Set([...(draft.selected[appId] || []), item.id])] }, customFeatures: [...custom.filter(f => f.id !== item.id), item] })} />
-      </section>
-      <aside className="studio-card studio-mix-panel" aria-label="Feature mixer">
-        <h2>Your app plan</h2>
-        {draft.baseAppId && <div className="studio-base-summary is-selected"><strong>{apps.find(app => app.id === draft.baseAppId)?.name} as a starting point</strong><button className="studio-text-button" disabled={locked} onClick={() => update({ baseAppId: undefined })}>Clear starting point</button></div>}
-        {Boolean(apps.length || custom.length) && <FeatureMix apps={apps} selections={draft.selected} custom={custom} disabled={locked} remove={select} removeCustom={id => update({ customFeatures: custom.filter(f => f.id !== id) })} />}
-        <label className="studio-input-label" htmlFor="studio-custom-feature">Your own feature idea</label>
-        <div className="studio-inline"><input id="studio-custom-feature" value={feature} maxLength={120} onChange={event => setFeature(event.target.value)} placeholder="Add pickup date to each order" /><button className="studio-button secondary" disabled={locked || !feature.trim() || custom.length >= 20} onClick={() => { update({ customFeatures: [...custom, { id: `custom-${crypto.randomUUID()}`, name: feature.trim(), description: feature.trim() }] }); setFeature(""); }}>Add</button></div>
-        <button className="studio-button primary" disabled={locked || !hasScope} onClick={() => void submit()}>{apps.length ? "Confirm features and generate design" : "Generate design from description"} <Icon name="Sparkles" size={17} /></button>
-        {error && <p className="studio-error" role="alert">{error}</p>}
-      </aside>
-    </div>
   </div>;
 }

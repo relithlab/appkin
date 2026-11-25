@@ -1,6 +1,6 @@
 # Appkin Community workspace
 
-Describe the Android app you want and bring any Google Play references you already know. Choose features from the listings you confirm, review the editable design, and build an APK on this machine.
+Describe the Android app you want. Appkin researches relevant Google Play listings and turns your idea into an editable design, then builds an APK on this machine.
 
 ## Start the workspace
 
@@ -20,11 +20,11 @@ For frontend development, run `npm run dev` from the repository root. The develo
 
 Choose **Sign in with OpenAI** to connect Codex through its browser sign-in. Appkin detects an existing local Codex connection and lets you choose a model. See [account setup](../docs/model-accounts.md).
 
-## Add references and build
+## Research, review, and build
 
-Enter a known app name or paste the Google Play listing link. Confirm the match before Appkin reads its feature list. You can add up to five reference apps, or start directly from your description.
+Choose **Research and generate design** after describing your idea. Appkin recommends relevant Google Play references and uses their features as context for a design. Open **Reference apps found for this project** to see the listings. Edit the design directly or describe a change before approving it.
 
-Choose and customize features, then review the design. **Approve design and build app** compiles the APK. Download it and install it on Android. Return to your project to edit the design or request a change and rebuild.
+**Approve design and build app** compiles the APK. Download it and install it on Android. Return to the same project to request a change and rebuild.
 
 [Project workflow and API](../docs/project-workflow.md)
 

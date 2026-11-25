@@ -6,6 +6,7 @@ import type { MarketApp, MarketResult } from "../../shared/market";
 import { claudeOptionsFromEnv, createFeatureService } from "./adapters/claude";
 import path from "node:path";
 import type { SignalsStore } from "./adapters/signals";
+import { researchReferences, ResearchCandidate } from "./reference-research";
 import { readBody, send } from "./http";
 import type { ApiPlugin } from "./http";
 
@@ -14,6 +15,7 @@ const Package = z.string().max(160).regex(packageId);
 const Identity = z.object({ appId: Package, title: z.string().trim().min(1).max(120), developer: z.string().trim().min(1).max(120) });
 const Listing = Identity.extend({ summary: z.string().max(1000), description: z.string().max(4000), iconUrl: z.string(), screenshots: z.array(z.string()).max(4) });
 const Query = z.object({ query: z.string().trim().min(1).max(400) }).strict();
+const Idea = z.object({ idea: z.string().trim().min(1).max(3000) }).strict();
 const Selection = z.object({ appId: Package }).strict();
 
 export function referenceInput(query: string) {
@@ -36,13 +38,22 @@ export function referenceAppsApi(env: Record<string, string | undefined>, fronte
   const interpreter = process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python";
   const python = env.MELD_MARKET_PYTHON || path.join(listingDir, interpreter);
   const features = createFeatureService(claudeOptionsFromEnv(env, frontendDir));
-  async function readListing(action: "lookup" | "listing", value: string, signal: AbortSignal) {
+  async function readListing(action: "lookup" | "listing" | "search", value: string, signal: AbortSignal) {
     try {
       const { stdout } = await run(python, ["-m", "app_market.reference", action, value], { cwd: listingDir, timeout: 30000, maxBuffer: 128_000, signal });
       return JSON.parse(stdout) as unknown;
     } catch {
       throw new WorkbenchError("listing_unavailable", "Google Play did not respond. Try again or continue with your description.", 502);
     }
+  }
+  async function saveReference(appId: string, signal: AbortSignal, recommendationReason?: string) {
+    const listing = Listing.nullable().parse(await readListing("listing", appId, signal));
+    if (!listing || listing.appId !== appId) throw new WorkbenchError("listing_not_found", "That Google Play listing is unavailable.", 404);
+    const { features: summaries } = await features.extract(REFERENCE_DOMAIN, { app_id: appId, title: listing.title, summary: listing.summary, description: listing.description }, false, signal);
+    const generatedAt = summaries[appId].generatedAt;
+    const app: MarketApp = { ...listing, recommendationReason, provenance: "user_listing", rank: 1, score: 0, storeCategory: REFERENCE_DOMAIN, genreId: null, rating: null, ratings: 0, installs: 0, offersIap: false, containsAds: false, price: 0, currency: null, components: {}, recentReviews: 0, storeUrl: `https://play.google.com/store/apps/details?id=${encodeURIComponent(appId)}`, listedFeatures: summaries[appId] };
+    const record: MarketResult = { domain: REFERENCE_DOMAIN, category: REFERENCE_DOMAIN, genreId: null, queries: [], country: "us", language: "en", status: "complete", generatedAt, apps: [app], warnings: [], candidates: 1, ranked: 0, failedRequests: 0, windowDays: 0 };
+    return signals.record(record);
   }
   const install: ApiPlugin["configureServer"] = server => { server.middlewares.use(async (req, res, next) => {
     if (!req.url?.startsWith("/api/reference-apps/")) return next();
@@ -52,6 +63,18 @@ export function referenceAppsApi(env: Record<string, string | undefined>, fronte
     try {
       if (req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) throw new WorkbenchError("origin_denied", "Open Appkin Community from its own browser address.", 403);
       if (req.method !== "POST") throw new WorkbenchError("not_found", "Endpoint not found.", 404);
+      if (req.url === "/api/reference-apps/discover") {
+        const { idea } = Idea.parse(await readBody(req));
+        const { name, picks } = await researchReferences(idea, path.join(frontendDir, ".meld-cache"), async query =>
+          z.array(ResearchCandidate).max(8).parse(await readListing("search", query, controller.signal)), controller.signal);
+        const results = await Promise.allSettled(picks.map(async pick => ({ ...pick, reference: await saveReference(pick.appId, controller.signal, pick.reason) })));
+        controller.signal.throwIfAborted();
+        if (results.length && results.every(result => result.status === "rejected")) {
+          const failure = results[0];
+          if (failure.status === "rejected") throw failure.reason;
+        }
+        return send(res, 200, { name, references: results.flatMap(result => result.status === "fulfilled" ? [result.value] : []) });
+      }
       if (req.url === "/api/reference-apps/lookup") {
         const input = referenceInput(Query.parse(await readBody(req)).query);
         const listing = input.appId ? Listing.nullable().parse(await readListing("listing", input.appId, controller.signal)) : null;
@@ -60,16 +83,10 @@ export function referenceAppsApi(env: Record<string, string | undefined>, fronte
       }
       if (req.url !== "/api/reference-apps/add") throw new WorkbenchError("not_found", "Endpoint not found.", 404);
       const { appId } = Selection.parse(await readBody(req));
-      const listing = Listing.nullable().parse(await readListing("listing", appId, controller.signal));
-      if (!listing || listing.appId !== appId) throw new WorkbenchError("listing_not_found", "That Google Play listing is unavailable.", 404);
-      const { features: summaries } = await features.extract(REFERENCE_DOMAIN, { app_id: appId, title: listing.title, summary: listing.summary, description: listing.description }, false, controller.signal);
-      const generatedAt = summaries[appId].generatedAt;
-      const app: MarketApp = { ...listing, provenance: "user_listing", rank: 1, score: 0, storeCategory: REFERENCE_DOMAIN, genreId: null, rating: null, ratings: 0, installs: 0, offersIap: false, containsAds: false, price: 0, currency: null, components: {}, recentReviews: 0, storeUrl: `https://play.google.com/store/apps/details?id=${encodeURIComponent(appId)}`, listedFeatures: summaries[appId] };
-      const record: MarketResult = { domain: REFERENCE_DOMAIN, category: REFERENCE_DOMAIN, genreId: null, queries: [], country: "us", language: "en", status: "complete", generatedAt, apps: [app], warnings: [], candidates: 1, ranked: 0, failedRequests: 0, windowDays: 0 };
-      send(res, 200, { reference: await signals.record(record) });
+      send(res, 200, { reference: await saveReference(appId, controller.signal) });
     } catch (error) {
       const e = error as WorkbenchError;
-      if (!controller.signal.aborted) send(res, error instanceof z.ZodError ? 400 : e.status || 502, { error: { code: e.code || "reference_failed", message: error instanceof z.ZodError ? "Check the app name or Google Play listing and try again." : e.status ? e.message : "Appkin could not load that reference. Try again or continue with your description." } });
+      if (!controller.signal.aborted) send(res, error instanceof z.ZodError ? 400 : e.status || 502, { error: { code: e.code || "reference_failed", message: error instanceof z.ZodError ? "Check your idea or Google Play link and try again." : e.status ? e.message : "Appkin could not load that reference. Try again or continue with your description." } });
     } finally { res.off("close", cancel); }
   }); };
   return { name: "appkin-reference-apps", configureServer: install, configurePreviewServer: install };

@@ -1,4 +1,4 @@
-"""Look up a user-specified Google Play app without category research."""
+"""Find Google Play listings for an app name or product search."""
 
 import json
 import re
@@ -68,6 +68,29 @@ def lookup(provider, name):
     return list(matches.values())[:5]
 
 
+def search(provider, query):
+    matches = {}
+    for index, row in enumerate(provider.search(query, country="us", language="en")):
+        title = row.get("title") or ""
+        package = row.get("appId") or ""
+        if index == 0 and title and not package:
+            package = featured_package(query) or ""
+            confirmed = listing(provider, package) if package else None
+            if confirmed and normalized_name(confirmed["title"]) == normalized_name(title):
+                row = confirmed
+            else:
+                package = ""
+        if not title or not PACKAGE_ID.fullmatch(package):
+            continue
+        matches[package] = {
+            **identity({**row, "appId": package}),
+            "summary": (row.get("summary") or row.get("description") or "")[:450],
+        }
+        if len(matches) == 8:
+            break
+    return list(matches.values())
+
+
 def listing(provider, package):
     if not PACKAGE_ID.fullmatch(package):
         raise ValueError("Invalid package ID")
@@ -91,6 +114,8 @@ def main():
     provider = GooglePlayProvider()
     if action == "lookup":
         result = lookup(provider, value)
+    elif action == "search":
+        result = search(provider, value)
     elif action == "listing":
         result = listing(provider, value)
     else:

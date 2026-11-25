@@ -66,3 +66,23 @@ test("reference edits keep the saved project and design history, reject stale ve
     expect(await api.service.revisions(old.id)).not.toHaveLength(0);
   } finally { await api.close(); }
 });
+
+test("automatic references reach the outline and the approved design can build", async () => {
+  const api = await integrated();
+  try {
+    const input = Handoff.parse({ ...handoffBody({ ...api.draft, featureMode: "automatic" }), requestKey: randomUUID() });
+    const project = await importSelection(api.service, api.signals, input);
+    await api.service.design(project.id, { requestKey: randomUUID(), expectedVersion: project.version });
+    await api.service.idle();
+    const outline = await api.service.get(project.id);
+    expect(api.received[0].featurePreferences.featureMode).toBe("automatic");
+    expect(api.received[0].references["Reference apps"].apps[0].listedFeatures?.items).toHaveLength(3);
+    expect(outline.highLevelDesign).toBeDefined();
+
+    await api.service.detail(project.id, { requestKey: randomUUID(), expectedVersion: outline.version, revision: outline.highLevelDesign!.revision });
+    await api.service.idle();
+    const built = await api.service.get(project.id);
+    expect(built.latestBuild?.status).toBe("succeeded");
+    expect(built.latestBuild?.artifacts.some(artifact => artifact.name === "app.apk")).toBe(true);
+  } finally { await api.close(); }
+});

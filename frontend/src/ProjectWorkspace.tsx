@@ -8,11 +8,11 @@ import { handoffBody, handoffKey } from "./workflow";
 import { loadDraft, storageKey } from "./state";
 import type { Draft } from "./state";
 import HighLevelReview from "./HighLevelReview";
-import ReferenceApps, { FeatureMix } from "./ReferenceApps";
+import ReferenceApps from "./ReferenceApps";
 import { Icon } from "./icons";
 import { api, action, projectUrl } from "./api";
 import type { ProjectList, Project, Job } from "./api";
-import type { Reference, FeatureRequest, PipelineProgress } from "../../shared/contracts";
+import type { Reference, PipelineProgress } from "../../shared/contracts";
 import { buildCatalog } from "./market";
 import "./workspace.css";
 
@@ -34,8 +34,6 @@ export default function ProjectWorkspace() {
   const [project, setProject] = useState<Project | null>(null), [job, setJob] = useState<Job | null>(null);
   const [step, setStep] = useState<Step>("describe"), [projects, setProjects] = useState<ProjectList["projects"]>([]);
   const [error, setError] = useState(""), [loading, setLoading] = useState(true), [posting, setPosting] = useState(false), [profileOpen, setProfileOpen] = useState(false);
-  const [baseAppId, setBaseAppId] = useState<string | undefined>();
-  const [selections, setSelections] = useState<Record<string, string[]>>({}), [custom, setCustom] = useState<FeatureRequest[]>([]), [featureInput, setFeatureInput] = useState("");
   const [request, setRequest] = useState(""), [edits, setEdits] = useState<Record<string, string>>({}), [selectedChanges, setSelectedChanges] = useState<string[]>([]);
   const [history, setHistory] = useState<{ id: string; version: number; created_at: string; authorship: { request: string } }[] | null>(null);
   const [pollTick, setPollTick] = useState(0), [discoveryEpoch, setDiscoveryEpoch] = useState(0);
@@ -45,8 +43,6 @@ export default function ProjectWorkspace() {
   const visibleError = step === "app" && job?.type === "build" ? "" : error || (!posting && job?.status === "failed" ? job.error?.message || "This step could not finish. Your saved project is preserved." : "");
   const pollingJobId = project?.activeJobId || (job?.projectId === project?.id && (["queued", "running"].includes(job?.status || "") || awaitingAutoBuild) ? job?.id : null);
   const catalog = project ? buildCatalog(project.brief.domains, project.references) : [];
-  const savedListings = Object.values(project?.references || {}).filter(listing => listing.apps.length > 0 && listing.apps.every(app => app.provenance === "user_listing"));
-  const savedListingIds = new Set(savedListings.flatMap(listing => listing.apps.map(app => app.appId)));
   const referenceApps = catalog.filter(app => app.market && !app.market.retained);
 
   const outline = project?.needsResearch ? undefined : project?.highLevelDesign;
@@ -54,7 +50,6 @@ export default function ProjectWorkspace() {
   const latestBuild = project?.latestBuild;
   const delivered = latestBuild && latestBuild.revision === project?.currentDesignRevision && !project?.needsDesign && ["preview", "succeeded"].includes(latestBuild.status) ? latestBuild : null;
   const previewBuild = delivered?.status === "preview";
-  const choosingFeatures = Boolean(project && !project.needsResearch && project.needsDesign && !outline && !project.activeJobId);
   const navigate = (next: Step) => { setStep(next); setHistory(null); main.current?.focus(); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const load = useCallback(async (id: string) => {
     const value = await api<Project>(projectUrl(id)); if (projectId.current && projectId.current !== value.id) return value; setProject(current => current?.id === value.id && current.version > value.version ? current : value); projectId.current = value.id;
@@ -62,7 +57,7 @@ export default function ProjectWorkspace() {
   }, []);
   const openProject = useCallback(async (id: string) => {
     projectId.current = id; setLoading(true); setError(""); setJob(null);
-    try { const value = await load(id); setBaseAppId(value.featurePreferences.baseAppId); setSelections(value.featurePreferences.selections); setCustom(value.featurePreferences.customRequests); localStorage.setItem("meld.project-id", id); historyReplace(id); setStep(value.latestBuild?.revision === value.currentDesignRevision && !value.needsDesign ? "app" : value.needsResearch ? "describe" : "review"); const latest = await api<{ job: Job | null }>(`${projectUrl(id)}/latest-job`); setJob(latest.job); if (latest.job?.status === "failed") setError(latest.job.error?.message || "This step stopped. Your saved progress is preserved."); }
+    try { const value = await load(id); localStorage.setItem("meld.project-id", id); historyReplace(id); setStep(value.latestBuild?.revision === value.currentDesignRevision && !value.needsDesign ? "app" : value.needsResearch ? "describe" : "review"); const latest = await api<{ job: Job | null }>(`${projectUrl(id)}/latest-job`); setJob(latest.job); if (latest.job?.status === "failed") setError(latest.job.error?.message || "This step stopped. Your saved progress is preserved."); }
     catch (error) { setError((error as Error).message); localStorage.removeItem("meld.project-id"); }
     finally { setLoading(false); }
   }, [load]);
@@ -104,12 +99,10 @@ export default function ProjectWorkspace() {
   }
   async function discover(draft: Draft) {
     await perform(async () => {
-      const body = handoffBody(draft), custom = draft.customFeatures || [];
-      const selected = new Set(body.references.flatMap(app => app.features.map(f => f.id)));
-      const handoff = { ...body, ...(project ? { projectId: project.id, expectedVersion: project.version } : {}), references: body.references.map(app => ({ ...app, features: app.features.map(f => custom.find(c => c.id === f.id) || f) })), customFeatures: custom.filter(f => !selected.has(f.id)) };
+      const handoff = { ...handoffBody(draft), ...(project ? { projectId: project.id, expectedVersion: project.version } : {}) };
       const requestKey = await handoffKey({ workspace: draft.workspaceId, ...handoff });
       const saved = await api<Project>("/api/workflow/import", { requestKey, ...handoff });
-      projectId.current = saved.id; setProject(saved); setBaseAppId(saved.featurePreferences.baseAppId); setSelections(saved.featurePreferences.selections); setCustom(saved.featurePreferences.customRequests);
+      projectId.current = saved.id; setProject(saved);
       localStorage.setItem("meld.project-id", saved.id); localStorage.setItem(storageKey, JSON.stringify({ ...draft, projectId: saved.id })); historyReplace(saved.id);
       if (saved.activeJobId) { setJob(await api<Job>(`/api/jobs/${saved.activeJobId}`)); navigate("review"); }
       else if (saved.highLevelDesign || !saved.needsDesign) navigate("review");
@@ -118,11 +111,7 @@ export default function ProjectWorkspace() {
   }
   async function generate() {
     if (!project) return;
-    await perform(async () => {
-      const preferences = { baseAppId, selections, customRequests: custom };
-      const saved = JSON.stringify(preferences) === JSON.stringify(project.featurePreferences) ? project : await api<Project>(projectUrl(project.id), { expectedVersion: project.version, featurePreferences: preferences }, "PATCH"); setProject(saved);
-      await startJob(`${projectUrl(saved.id)}/design`, action(saved));
-    });
+    await perform(() => startJob(`${projectUrl(project.id)}/design`, action(project)));
   }
   async function suggest() {
     if (!project || !design) return;
@@ -132,18 +121,8 @@ export default function ProjectWorkspace() {
     if (!project || !decision || decision.kind === "merge_choices") return;
     await perform(() => startJob(`${projectUrl(project.id)}/decisions/${decision.id}/confirm`, decision.kind === "high_level_changes" ? { ...action(project), baseRevision: decision.baseRevision } : { ...action(project), baseRevision: decision.proposal.base_revision, selectedChangeIds: selectedChanges }));
   }
-  function selectFeature(appId: string, featureId: string, checked: boolean) {
-    setSelections(current => ({ ...current, [appId]: checked ? [...new Set([...(current[appId] || []), featureId])] : (current[appId] || []).filter(id => id !== featureId) }));
-    if (!checked) setCustom(current => current.filter(feature => feature.id !== featureId));
-  }
-  function customizeFeature(appId: string, feature: FeatureRequest) {
-    selectFeature(appId, feature.id, true);
-    setCustom(current => [...current.filter(item => item.id !== feature.id), feature]);
-  }
-  const baseApp = catalog.find(app => app.id === baseAppId);
-  const ownFeatures = custom.filter(feature => !catalog.some(app => app.features.some(item => item.id === feature.id)));
-  const selectedFeatureCount = new Set(Object.values(selections).flat()).size + ownFeatures.length;
-  const featureNames = outline?.document.features.map(f => f.title) || design?.document.features.map(f => f.title) || [...new Map([...catalog.flatMap(app => app.features.filter(f => selections[app.id]?.includes(f.id))), ...custom].map(feature => [feature.id, feature.name])).values()];
+  const baseApp = catalog.find(app => app.id === project?.featurePreferences.baseAppId);
+  const featureNames = outline?.document.features.map(f => f.title) || design?.document.features.map(f => f.title) || [];
   return <div className="studio">
     <aside className={`studio-sidebar ${profileOpen ? "is-open" : ""}`} aria-label="Your app profile">
       <a className="studio-logo" href="/" onClick={event => { event.preventDefault(); navigate("describe"); }}><Brand /></a>
@@ -151,42 +130,30 @@ export default function ProjectWorkspace() {
       <div className="studio-profile"><p className="studio-eyebrow">YOUR APP</p><h2>{outline?.document.title || design?.document.title || project?.brief.name || "An idea worth making"}</h2><p>{project?.brief.goal || project?.brief.purpose || project?.brief.input || "Describe an idea. Make it yours. Bring it to life."}</p>
         {project?.brief.audience && <p className="studio-audience"><Icon name="Heart" size={15} /><span>{project.brief.audience}</span></p>}
         {baseApp && <div className="studio-base-summary"><p className="studio-eyebrow">BASE APP</p><strong>{baseApp.name}</strong><p>Its UI layout and core purpose guide the design. Your selected features enhance it.</p></div>}
-        {!choosingFeatures && featureNames.length > 0 && <><p className="studio-eyebrow">WHAT IT WILL DO</p><ul className="studio-profile-features">{[...new Set(featureNames)].slice(0, 8).map(name => <li key={name}><Icon name="Check" size={14} />{name}</li>)}</ul></>}
+        {featureNames.length > 0 && <><p className="studio-eyebrow">WHAT IT WILL DO</p><ul className="studio-profile-features">{[...new Set(featureNames)].slice(0, 8).map(name => <li key={name}><Icon name="Check" size={14} />{name}</li>)}</ul></>}
         {design && <span className="studio-pill">Design v{design.version}{project?.approvedRevision === design.revision ? " · approved" : " · ready to review"}</span>}
         {project && <button className="studio-text-button" disabled={busy} onClick={() => { navigate("describe"); }}>Edit app profile <Icon name="NotebookPen" size={14} /></button>}
       </div>
-      <div className="studio-sidebar-bottom"><p><Icon name="ShieldCheck" size={16} />{project ? "Saved to your workspace" : "Your choices stay in your control"}</p><button className="studio-text-button" disabled={busy} onClick={() => { setProject(null); setBaseAppId(undefined); projectId.current = null; setJob(null); setError(""); localStorage.removeItem("meld.project-id"); localStorage.removeItem(storageKey); setDiscoveryEpoch(value => value + 1); historyReplace(null); navigate("describe"); }}>New app <Icon name="Plus" size={16} /></button></div>
+      <div className="studio-sidebar-bottom"><p><Icon name="ShieldCheck" size={16} />{project ? "Saved to your workspace" : "Your choices stay in your control"}</p><button className="studio-text-button" disabled={busy} onClick={() => { setProject(null); projectId.current = null; setJob(null); setError(""); localStorage.removeItem("meld.project-id"); localStorage.removeItem(storageKey); setDiscoveryEpoch(value => value + 1); historyReplace(null); navigate("describe"); }}>New app <Icon name="Plus" size={16} /></button></div>
     </aside>
     <div className="studio-body"><header className="studio-header"><span>Workspace <Icon name="ChevronRight" size={15} />{project?.brief.name || "Your next app"}</span><AccountControl /><span className="studio-autosave"><i />{project ? "Saved" : "A little idea, a useful app"}</span></header>
       <main id="studio-main" ref={main} tabIndex={-1} className="studio-main">
         {visibleError && <div className="studio-error" role="alert"><Icon name="CircleAlert" size={18} /><div>{visibleError}{job?.status === "failed" && (job.type === "detail" || job.type === "design" && job.progress) && <button className="studio-text-button" disabled={busy} onClick={() => { void perform(() => startJob(`/api/jobs/${job.id}/resume`, {})); }}>Continue from saved progress <Icon name="ArrowRight" size={16} /></button>}{project && job?.status === "failed" && job.type === "design" && !job.progress && !job.resumable && <button className="studio-text-button" disabled={busy} onClick={() => { void perform(() => startJob(`${projectUrl(project.id)}/design`, action(project))); }}>Retry outline</button>}<button className="studio-text-button" onClick={() => { setError(""); if (project) void load(project.id); }}>Refresh project</button></div></div>}
         {loading ? <p role="status">Loading your app…</p> : <>
-          {step === "describe" && <section className="studio-describe"><p className="studio-eyebrow">START WITH AN IDEA</p><h1>What would you love<br />your app to do?</h1><p className="studio-lead">Describe what you need and, if you have any, bring the apps you want to learn from.</p>
-            <StudioDiscovery key={`${project?.id || "new"}-${discoveryEpoch}`} initialBrief={project?.brief} projectId={project?.id} savedReferences={savedListings} savedBaseAppId={baseAppId && savedListingIds.has(baseAppId) ? baseAppId : undefined} savedSelections={Object.fromEntries(Object.entries(selections).filter(([id]) => savedListingIds.has(id)))} savedFeatures={custom.filter(feature => !feature.id.includes(":") || [...savedListingIds].some(id => feature.id.startsWith(`${id}:`)))} busy={busy} confirm={discover} />
+          {step === "describe" && <section className="studio-describe"><p className="studio-eyebrow">START WITH AN IDEA</p><h1>What would you love<br />your app to do?</h1><p className="studio-lead">Describe what you need. Appkin can find examples and turn your idea into a design.</p>
+            <StudioDiscovery key={`${project?.id || "new"}-${discoveryEpoch}`} initialBrief={project?.brief} projectId={project?.id} busy={busy} confirm={discover} />
             {projects.length > 0 && <details className="studio-details studio-project-list"><summary>Continue a saved app</summary>{projects.slice(0, 8).map(p => <button className="studio-project-row" key={p.id} onClick={() => { void openProject(p.id); }}><strong>{p.name}</strong><span>{p.input}</span><Icon name="ArrowRight" size={16} /></button>)}</details>}
           </section>}
-          {step === "review" && project && <section><p className="studio-eyebrow">MAKE IT YOURS</p><h1>{outline || design ? "Your app, in plain language." : "Build your app plan."}</h1><p className="studio-lead">{outline || design ? "Review what it will do, adjust the details, then approve the version you want to build." : "Choose the features you want and review the exact plan before we generate your design."}</p>
-            {baseApp && (outline || design) && <div className="studio-foundation-banner"><strong>Built around {baseApp.name}</strong><p>Keep its core experience; adapt selected enhancements to fit.</p><button className="studio-text-button" disabled={busy} onClick={() => { void perform(async () => { const saved = await api<Project>(projectUrl(project.id), { expectedVersion: project.version, featurePreferences: project.featurePreferences }, "PATCH"); setProject(saved); setJob(null); navigate("review"); }); }}>Change base or features</button></div>}
+          {step === "review" && project && <section><p className="studio-eyebrow">MAKE IT YOURS</p><h1>{outline || design ? "Your app, in plain language." : "Build your app plan."}</h1><p className="studio-lead">{outline || design ? "Review what it will do, adjust the details, then approve the version you want to build." : "Appkin is preparing a design you can review and adjust."}</p>
             {busy && <div className="studio-progress" role="status"><Icon name="LoaderCircle" size={21} /><div><strong>{job?.phase || "Working on your app…"}</strong><p>Your project is saved. You can come back to this page.</p></div></div>}
             {job?.progress && <PipelineStatus progress={job.progress} />}
 
-            {project.needsResearch && !busy && <div className="studio-card"><h2>Finish describing your app.</h2><p>Start with a description or add reference apps by name or link.</p><button className="studio-button primary" onClick={() => navigate("describe")}>Edit your idea <Icon name="ArrowRight" size={16} /></button></div>}
-            {!project.needsResearch && project.needsDesign && !outline && !project.activeJobId && <div className="studio-selection-layout">
-              <div className="studio-card studio-reference-panel">
-              <h2>Choose what goes into your app</h2><p>Choose features from the references you brought, or add your own.</p>
-              <ReferenceApps baseAppId={baseAppId} chooseBase={setBaseAppId} apps={referenceApps} selections={selections} custom={custom} disabled={busy} select={selectFeature} customize={customizeFeature} selectAll={(appId, ids) => { setSelections(current => ({ ...current, [appId]: ids })); if (!ids.length) setCustom(current => current.filter(feature => !catalog.find(app => app.id === appId)?.features.some(item => item.id === feature.id))); }} />
-              {!referenceApps.length && <p className="studio-note">Start from your description or add reference apps in the first step.</p>}
-              {Object.values(project.references).flatMap(scan => scan.warnings.map(warning => <p className="studio-note" key={`${scan.domain}:${warning}`}>{warning}</p>))}
-              </div>
-              <aside className="studio-card studio-mix-panel" aria-label="Feature mixer"><div className="studio-plan-heading"><p className="studio-eyebrow">YOUR APP PLAN</p><h2>Review your choices</h2><p>This is what will be sent to the design step.</p></div>
-              {baseApp ? <div className="studio-base-summary is-selected"><p className="studio-eyebrow">FOUNDATION</p><strong><Icon name="CircleCheck" size={16} />{baseApp.name}</strong><p>Its core purpose and screen structure anchor your app.</p><button className="studio-text-button" disabled={busy} onClick={() => setBaseAppId(undefined)}>Change foundation</button></div> : <div className="studio-base-summary"><strong>Optional starting point</strong><p>Choose one reference as a base, or build from your description.</p></div>}
-              <FeatureMix apps={catalog} selections={selections} custom={custom} disabled={busy} remove={selectFeature} removeCustom={id => setCustom(current => current.filter(feature => feature.id !== id))} />
-              <label className="studio-input-label">Your own feature idea<div className="studio-inline"><input value={featureInput} maxLength={120} onChange={event => setFeatureInput(event.target.value)} placeholder="Describe a feature you’d like to add" /><button className="studio-button secondary" disabled={!featureInput.trim() || custom.length >= 20} onClick={() => { setCustom(current => [...current, { id: `custom-${crypto.randomUUID()}`, name: featureInput.trim(), description: featureInput.trim() }]); setFeatureInput(""); }}>Add</button></div></label>
-              {custom.filter(feature => !catalog.some(app => app.features.some(item => item.id === feature.id))).map(feature => <div className="studio-custom-feature" key={feature.id}><label>Custom feature<textarea rows={2} value={feature.description} maxLength={1000} onChange={event => setCustom(current => current.map(item => item.id === feature.id ? { ...item, description: event.target.value } : item))} /></label><button aria-label={`Remove ${feature.name}`} onClick={() => setCustom(current => current.filter(f => f.id !== feature.id))}><Icon name="X" size={16} /></button></div>)}
-              <p className={`studio-selection-readiness${baseAppId ? " is-ready" : ""}`} role="status"><Icon name={baseAppId ? "CircleCheck" : "CircleAlert"} size={16} />{baseApp ? `Ready: ${baseApp.name} foundation${selectedFeatureCount ? ` with ${selectedFeatureCount} selected ${selectedFeatureCount === 1 ? "feature" : "features"}` : ""}.` : "Ready to generate a design from your description."}</p>
-              <button className="studio-button primary" disabled={busy || custom.some(feature => !feature.name.trim())} onClick={() => { void generate(); }}>Confirm features and generate design <Icon name="Sparkles" size={17} /></button>
-              </aside>
-            </div>}
+            {project.needsResearch && !busy && <div className="studio-card"><h2>Finish describing your app.</h2><p>Start with a description and Appkin can find references for your design.</p><button className="studio-button primary" onClick={() => navigate("describe")}>Edit your idea <Icon name="ArrowRight" size={16} /></button></div>}
+            {referenceApps.length > 0 && <details className="studio-card studio-details">
+              <summary>Reference apps found for this project</summary>
+              <ReferenceApps apps={referenceApps} />
+            </details>}
+            {!project.needsResearch && project.needsDesign && !outline && !project.activeJobId && job?.status !== "failed" && <button className="studio-button primary" disabled={busy} onClick={() => void generate()}>Generate design</button>}
             {outline && <HighLevelReview project={project} busy={busy} previewPending={previewPending} visual={accountSelection?.provider === "codex_cli" ? <VisualIdea key={project.id} project={project} onPendingChange={setPreviewPending} disabled={busy || Boolean(decision)} confirm={async visualDesign => { if (projectId.current !== project.id) return; const saved = await api<Project>(projectUrl(project.id), { expectedVersion: project.version, visualDesign }, "PATCH"); if (projectId.current === saved.id) { setProject(saved); setJob(null); } }} /> : undefined} save={document => { void perform(async () => { setProject(await api<Project>(`${projectUrl(project.id)}/high-level`, { expectedVersion: project.version, baseRevision: outline.revision, document }, "PATCH")); }); }} request={text => { void perform(() => startJob(`${projectUrl(project.id)}/changes`, { ...action(project), baseRevision: outline.revision, text, edits: [] })); }} confirm={() => { void confirm(); }} dismiss={() => { if (decision) void perform(async () => { setProject(await api<Project>(`${projectUrl(project.id)}/decisions/${decision.id}/dismiss`, { expectedVersion: project.version })); }); }} approve={() => { void perform(() => startJob(`${projectUrl(project.id)}/approve-outline`, { ...action(project), revision: outline.revision })); }} />}
             {design && !project.needsDesign && !outline && <>
               <div className="studio-card studio-design"><div className="studio-section-head"><div><h2>{design.document.title}</h2><p>{design.document.summary}</p></div><span className="studio-pill">Version {design.version}</span></div><div className="studio-feature-grid">{design.document.features.map(feature => <article key={feature.id}><span className="studio-feature-icon"><Icon name="CircleCheck" size={21} /></span><h3>{feature.title}</h3><p>{feature.summary}</p><details className="studio-details"><summary>How it works</summary><ol>{feature.steps.map((text, index) => <li key={index}>{text}</li>)}</ol>{feature.examples.map(text => <p key={text}>For example: {text}</p>)}{feature.caveats.map(text => <p key={text}>{text}</p>)}</details><Evidence project={project} refs={feature.refs} /></article>)}</div>
@@ -197,7 +164,6 @@ export default function ProjectWorkspace() {
               <div className="studio-build-bar"><div><strong>Happy with how your app will work?</strong><p>This exact design version will be used for the Android build.</p></div><button className="studio-button primary" disabled={busy || Boolean(decision)} onClick={() => { void perform(() => startJob(`${projectUrl(project.id)}/builds`, { ...action(project), revision: design.revision })); }}>Approve and build <Icon name="ArrowRight" size={17} /></button></div>
               <details className="studio-details"><summary>Design history and development files</summary><div className="studio-actions">{design.artifacts.filter(artifact => ["user-doc.md", "developer.html", "final-design.json"].includes(artifact.name)).map(artifact => <a className="studio-text-button" href={artifact.url} target="_blank" rel="noreferrer" key={artifact.name}>{artifact.name === "user-doc.md" ? "Readable design" : artifact.name === "developer.html" ? "Developer details" : "Detailed JSON"}<Icon name="ExternalLink" size={13} /></a>)}<button className="studio-text-button" onClick={() => { void api<{ revisions: NonNullable<typeof history> }>(`${projectUrl(project.id)}/revisions`).then(result => setHistory(result.revisions)); }}>Version history</button></div>{history?.map(revision => <div className="studio-history-row" key={revision.id}><span>Version {revision.version} · {revision.authorship.request}</span>{revision.id !== project.currentDesignRevision && <button className="studio-text-button" disabled={busy} onClick={() => { if (window.confirm(`Restore version ${revision.version} as a new design version?`)) void perform(() => startJob(`${projectUrl(project.id)}/restore`, { ...action(project), baseRevision: design.revision, targetRevision: revision.id })); }}>Restore</button>}</div>)}</details>
             </>}
-            {referenceApps.length > 0 && <details className="studio-details studio-research"><summary>Reference listings in this project</summary>{referenceApps.map(app => <a className="studio-reference" href={app.market?.storeUrl} target="_blank" rel="noreferrer" key={app.id}><div><strong>{app.name}</strong><p>{app.tagline}</p></div><Icon name="ExternalLink" size={16} /></a>)}</details>}
           </section>}
           {step === "app" && project && <section><p className="studio-eyebrow">FROM IDEA TO APP</p><h1>{busy ? delivered ? "Updating your Android app." : "Bringing your app to life." : job?.status === "failed" && job.progress ? "Your app preparation stopped." : delivered ? previewBuild ? `${project.brief.name || design?.document.title || "Your app"} preview` : "Your Android app is ready." : "Bringing your app to life."}</h1><p className="studio-lead">{project.brief.name || design?.document.title} · {delivered?.revision || project.currentDesignRevision}</p>{busy && <div className="studio-progress" role="status"><Icon name="LoaderCircle" size={22} /><div><strong>{job?.phase || "Building your approved design…"}</strong><p>Your current result will stay available while this work continues.</p></div></div>}{job?.progress && job.type !== "build" && <PipelineStatus progress={job.progress} />}
             <div className="studio-card studio-delivery"><div className="studio-delivery-icon"><Icon name="Monitor" size={38} /></div><h2>{delivered ? previewBuild ? "Your latest app preview is available." : "A real app, ready for your phone." : "Your approved design is saved."}</h2><p>{delivered ? previewBuild ? "This is the latest usable product generated by this build." : "Download the APK and install it on your Android device." : "Your current build result will appear here when it is available."}</p>{delivered?.artifacts.filter(artifact => artifact.name === "preview.png").map(artifact => <img className="studio-product-preview" src={artifact.url} alt="Latest generated app screen" key={artifact.name} />)}{delivered?.artifacts.filter(artifact => artifact.name.endsWith(".apk")).map(artifact => <a className="studio-button primary" href={artifact.url} key={artifact.name}>{previewBuild ? "Download preview APK" : "Download Android app"} <Icon name="Download" size={17} /></a>)}{!busy && !delivered && design && <button className="studio-button primary" onClick={() => { void perform(() => startJob(`${projectUrl(project.id)}/builds`, { ...action(project), revision: design.revision })); }}>Build your app</button>}<button className="studio-text-button" onClick={() => navigate("review")}>Back to your design <Icon name="ArrowLeft" size={15} /></button></div>

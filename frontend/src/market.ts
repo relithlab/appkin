@@ -5,6 +5,7 @@ import type { Feature, ReferenceApp } from "./data";
 // Older listing records retain their original numeric fields for saved projects,
 // normalized by the local server. Values are public Google Play snapshots.
 export type MarketApp = {
+  recommendationReason?: string;
   provenance?: "curated_apk" | "user_listing";
   appId: string;
   rank: number;
@@ -166,6 +167,7 @@ function marketApp(v: unknown): MarketApp {
       ? { listedFeatures: parseListedFeatures(v.listedFeatures) }
       : {}),
     ...(v.retained === true ? { retained: true } : {}),
+    ...(typeof v.recommendationReason === "string" ? { recommendationReason: v.recommendationReason.trim().slice(0, 260) } : {}),
     ...(v.provenance === "curated_apk" || v.provenance === "user_listing" ? { provenance: v.provenance } : {}),
   };
 }

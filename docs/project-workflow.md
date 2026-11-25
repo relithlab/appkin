@@ -4,13 +4,11 @@
 
 The default studio has three steps: **Describe your app → Review and customize → Get your app**. Its persistent sidebar shows the same app profile throughout. Confirmed listings, selected features, design revisions and Android builds stay with the same saved project.
 
-## Add references or start with an idea
+## Research from an idea
 
-Describe the Android app in the workspace. Optionally add up to five references one at a time. Enter a known app name to confirm a Google Play match, or paste a listing link. Appkin reads the store listing you confirm and offers features you can select and customize. The same design workflow accepts a description without references.
+Describe the Android app you want and choose **Research and generate design**. Appkin plans search queries, recommends relevant Google Play listings, and saves listing snapshots with the project. It uses the listings to draft a design. Users can review the references and adjust the proposed design before building.
 
-`POST /api/reference-apps/lookup` accepts `{ query }` and returns app identities. `POST /api/reference-apps/add` accepts `{ appId }` and records the corresponding store listing and feature summary. The server keeps an immutable snapshot for each reference. The website accepts Google Play URLs only, and model inputs treat listing text as reference material.
-
-To run the workspace, use the [quick start](../README.md#quick-start).
+`POST /api/reference-apps/discover` takes an `idea` and returns a suggested name and the recommended listing snapshots. The browser imports their IDs with `featureMode: "automatic"` and starts the design job. The saved description is the source of the requested scope.
 
 ## Project and design API
 
