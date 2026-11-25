@@ -8,12 +8,9 @@
 
 <p align="center">
   <a href="#how-appkin-works">How it works</a> ·
-  <a href="#try-appkin-on-the-web">Try the web app</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#documentation">Documentation</a>
 </p>
-
-<p align="center"><a href="https://recast.relithlab.com/"><strong>Open Appkin on the web →</strong></a></p>
 
 ## How Appkin works
 
@@ -23,29 +20,6 @@
 | **2. Bring references (optional)** | Enter an app name or paste its Google Play listing. Add up to five references one at a time, then select or customize individual features. You can begin with reference features alone. |
 | **3. Review the design** | Review the features and screens in plain language. Edit the design before approving it. |
 | **4. Build and improve** | Download the APK, try it on Android, then revise the same project and build again. |
-
-## Try Appkin on the web
-
-The hosted edition starts with a plain-language idea and guides you from product research to an Android app you can keep improving.
-
-| What you want to do | What Appkin helps with |
-| --- | --- |
-| **Find a starting point** | Describe your problem. Appkin asks clarifying questions, researches existing apps, and recommends references worth exploring. |
-| **Decide what to build** | Compare references and their features side by side. Choose a starting app and adapt the features that fit your workflow. |
-| **Review, build, and iterate** | Approve an editable design, build an APK, and use feedback to revise the same project. |
-| **Try it in your browser** | Open the built app on a hosted Android device, or download the APK to install it yourself. |
-
-[**Open Appkin on the web**](https://recast.relithlab.com/) and sign in with your beta access code.
-
-### Watch the web edition in action
-
-[![Animated hosted walkthrough of Mina comparing bakery tools and using her order app.](docs/demos/minas-orders-preview.gif)](docs/demos/minas-orders.mp4)
-
-Mina uses Appkin to compare bakery tools, choose what belongs in her order form, and track deposits and pickups. [Watch Mina’s Orders · 1:25](docs/demos/minas-orders.mp4)
-
-[![Animated hosted walkthrough of the research and portfolio workflows in Aster Invest.](docs/demos/aster-invest-preview.gif)](docs/demos/aster-invest.mp4)
-
-Alex uses Vyzer as a starting point, then looks up Alphabet, adds a holding, and checks upcoming payments in Aster Invest. [Watch Aster Invest · 1:38](docs/demos/aster-invest.mp4)
 
 ## Quick start
 
@@ -83,3 +57,26 @@ Install a downloaded APK on a connected Android device with `adb install -r app.
 ## License
 
 Appkin Community is built by Relith Lab and released under the [Apache License 2.0](LICENSE). Third-party notices are included with their respective components.
+
+## Try the full Appkin experience
+
+Want help deciding what to build and a quicker way to try it? With the full version of Appkin, you can start with a simple idea, explore what works in existing apps, and try your own Android app right in your browser.
+
+| What you want to do | What Appkin helps with |
+| --- | --- |
+| **Find a starting point** | Describe your problem. Appkin asks clarifying questions, researches existing apps, and recommends references worth exploring. |
+| **Decide what to build** | Compare references and their features side by side. Choose a starting app and adapt the features that fit your workflow. |
+| **Review, build, and iterate** | Approve an editable design, build an APK, and use feedback to revise the same project. |
+| **Try it in your browser** | Open the built app on a hosted Android device, or download the APK to install it yourself. |
+
+[**Try the full version of Appkin**](https://recast.relithlab.com/) and sign in with your beta access code.
+
+### See what people build with Appkin
+
+[![Animated hosted walkthrough of Mina comparing bakery tools and using her order app.](docs/demos/minas-orders-preview.gif)](docs/demos/minas-orders.mp4)
+
+Mina uses Appkin to compare bakery tools, choose what belongs in her order form, and track deposits and pickups. [Watch Mina’s Orders · 1:25](docs/demos/minas-orders.mp4)
+
+[![Animated hosted walkthrough of the research and portfolio workflows in Aster Invest.](docs/demos/aster-invest-preview.gif)](docs/demos/aster-invest.mp4)
+
+Alex uses Vyzer as a starting point, then looks up Alphabet, adds a holding, and checks upcoming payments in Aster Invest. [Watch Aster Invest · 1:38](docs/demos/aster-invest.mp4)
