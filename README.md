@@ -2,26 +2,40 @@
 
 <h1 align="center">Appkin Community</h1>
 
-<p align="center"><strong>Build your first Android app by describing what you need.</strong></p>
+<p align="center"><strong>No coding or prompt-writing experience needed.</strong></p>
 
-<p align="center">Appkin is designed for people new to coding, app development, and AI prompts. Start with an everyday problem in your own words, then choose the features you want and review a design before you build.</p>
+<p align="center">Describe what you need in your own words. Appkin helps you choose features, review a design you can understand, and keep improving the same app after you try it.</p>
 
 <p align="center">
-  <a href="#how-appkin-works">How it works</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#documentation">Documentation</a>
+  <a href="#watch-the-demos">Watch the demos</a> ·
+  <a href="#quick-start">Get started with Community</a> ·
+  <a href="https://recast.relithlab.com/">Try the full version</a>
 </p>
 
-## How Appkin works
+## Watch the demos
 
-A home baker can start with “I need one place to track cake orders and pickup times.” Appkin turns that into a plan she can read and edit. Once she tries the app, she can describe what she wants to change and rebuild the same project.
+### Mina’s Orders
 
-| Step | What you do |
-| --- | --- |
-| **1. Describe the app** | Start with what you need. For example, “I want to record cake orders and pickup times.” |
-| **2. Bring references (optional)** | Enter an app name or paste its Google Play listing. Add up to five references one at a time, then select or customize individual features. You can begin with reference features alone. |
-| **3. Review the design** | Review the features and screens in plain language. Edit the design before approving it. |
-| **4. Build and improve** | Download the APK, try it on Android, then revise the same project and build again. |
+Mina makes cakes to order and wants one place to see what to bake, who’s picking up next, and which deposits have been paid.
+
+[![Mina’s Orders walkthrough cover showing the bakery app and its next pickup](docs/demos/minas-orders-readme.jpg)](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
+
+[Watch Mina’s Orders · 1:25](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
+
+### Aster Invest
+
+An upcoming capital call prompts Alex to build an app that brings his holdings, available cash, and upcoming payments into one view.
+
+[![Aster Invest walkthrough cover showing the app’s investment and cash-flow screens](docs/demos/aster-invest-readme.jpg)](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
+
+[Watch Aster Invest · 1:38](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
+
+## How Community works
+
+1. **Describe your idea.** Start with what you want to get done, in your own words.
+2. **Choose the features.** Add your own ideas or bring up to five reference apps by name or Google Play link. Pick the features you want to adapt.
+3. **Review the design.** Read through the screens and workflows, make changes, and approve the plan when it fits.
+4. **Build, try, and refine.** Download the APK and try it on Android. Describe what you want to change and rebuild the same project.
 
 ## Quick start
 
@@ -62,23 +76,6 @@ Appkin Community is built by Relith Lab and released under the [Apache License 2
 
 ## Try the full Appkin experience
 
-Want help deciding what to build and a quicker way to try it? With the full version of Appkin, you can start with a simple idea, explore what works in existing apps, and try your own Android app right in your browser.
+Want some help deciding what to build? Tell Appkin what you’re trying to do. It asks a few questions, automatically researches existing apps, and recommends references. Compare what those apps do, choose the features worth adapting, and try your own Android app in the browser as you make it your own.
 
-| What you want to do | What Appkin helps with |
-| --- | --- |
-| **Find a starting point** | Describe your problem. Appkin asks clarifying questions, researches existing apps, and recommends references worth exploring. |
-| **Decide what to build** | Compare references and their features side by side. Choose a starting app and adapt the features that fit your workflow. |
-| **Review, build, and iterate** | Approve an editable design, build an APK, and use feedback to revise the same project. |
-| **Try it in your browser** | Open the built app on a hosted Android device, or download the APK to install it yourself. |
-
-[**Try the full version of Appkin**](https://recast.relithlab.com/) and sign in with your beta access code.
-
-### See what people build with Appkin
-
-[![Animated hosted walkthrough of Mina comparing bakery tools and using her order app.](docs/demos/minas-orders-preview.gif)](docs/demos/minas-orders.mp4)
-
-Mina uses Appkin to compare bakery tools, choose what belongs in her order form, and track deposits and pickups. [Watch Mina’s Orders · 1:25](docs/demos/minas-orders.mp4)
-
-[![Animated hosted walkthrough of the research and portfolio workflows in Aster Invest.](docs/demos/aster-invest-preview.gif)](docs/demos/aster-invest.mp4)
-
-Alex uses Vyzer as a starting point, then looks up Alphabet, adds a holding, and checks upcoming payments in Aster Invest. [Watch Aster Invest · 1:38](docs/demos/aster-invest.mp4)
+[**Try the full version of Appkin**](https://recast.relithlab.com/) with your beta access code.
