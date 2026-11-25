@@ -1,6 +1,5 @@
 #!/bin/bash
-# Installs the market-signal scanner (new_app_agent) into its own virtual
-# environment so Meld's local server can run it. Safe to re-run.
+# Installs the Google Play listing lookup used by the Community workspace.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # The scanner repository this folder sits in, or third_parties/new_app_agent.
@@ -12,7 +11,7 @@ else
   DIR=../third_parties/new_app_agent
 fi
 if [ ! -f "$DIR/pyproject.toml" ]; then
-  echo "Market scanner not found at $DIR. Set MELD_MARKET_DIR to its folder."
+  echo "Reference lookup package not found at $DIR. Set MELD_MARKET_DIR to its folder."
   exit 1
 fi
 # A Python 3.10+ from PATH or a usual install location; uv (if present) can
@@ -46,11 +45,11 @@ if [ ! -x "$DIR/.venv/bin/python" ] ||
     echo "No Python 3.10+ found; uv is creating the environment with its own Python."
     "$UV" venv --quiet --seed --python 3.12 "$DIR/.venv"
   else
-    echo "Market signals need Python 3.10 or newer. Install it, then run this again."
+    echo "Reference lookup needs Python 3.10 or newer. Install it, then run this again."
     exit 1
   fi
 fi
-"$DIR/.venv/bin/python" -m pip install --quiet --disable-pip-version-check -e "$DIR"
-"$DIR/.venv/bin/python" -c 'import app_market.scanner'
+"$DIR/.venv/bin/python" -m pip install --quiet --disable-pip-version-check "google-play-scraper==1.2.7"
+(cd "$DIR" && .venv/bin/python -c 'import app_market.reference')
 touch "$DIR/.venv/.meld-ready"
-echo "Market scanner ready: $DIR/.venv/bin/python"
+echo "Reference lookup ready: $DIR/.venv/bin/python"

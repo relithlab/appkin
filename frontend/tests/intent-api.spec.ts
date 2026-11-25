@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import type { Middleware } from "../../backend/src/http";
 import { intentApi } from "../server/intent";
 
-test("the standalone backend serves the idea clarification routes used by the web app", async ({ request }) => {
+test("the standalone Community backend exposes direct lookup and no proactive discovery", async ({ request }) => {
   const listener = createServer();
   await new Promise<void>(resolve => listener.listen(0, "127.0.0.1", resolve));
   const port = (listener.address() as AddressInfo).port;
@@ -18,13 +18,14 @@ test("the standalone backend serves the idea clarification routes used by the we
   try {
     const base = `http://127.0.0.1:${port}`;
     await expect.poll(async () => {
-      try { return (await request.get(base + "/api/intent/status", { timeout: 7000 })).status(); } catch { return 0; }
+      try { return (await request.get(base + "/api/health", { timeout: 7000 })).status(); } catch { return 0; }
     }, { timeout: 25000 }).toBe(200);
-    const invalid = await request.post(base + "/api/intent/clarify", { data: { idea: "a study timer" } });
+    const invalid = await request.post(base + "/api/reference-apps/lookup", { data: { query: "https://example.test/app" } });
     expect(invalid.status()).toBe(400);
-    expect((await invalid.json()).error.message).toBe("Check your idea and answers, then retry.");
-    const crossOrigin = await request.post(base + "/api/intent/clarify", { data: { idea: "a study timer", domains: [], turns: [] }, headers: { Origin: "https://unrelated.example" } });
+    expect((await invalid.json()).error.code).toBe("invalid_reference");
+    const crossOrigin = await request.post(base + "/api/reference-apps/lookup", { data: { query: "Bakesy" }, headers: { Origin: "https://unrelated.example" } });
     expect(crossOrigin.status()).toBe(403);
+    expect((await request.post(base + "/api/intent/clarify", { data: {} })).status()).toBe(404);
   } finally {
     if (child.exitCode === null && child.signalCode === null) { const exited = once(child, "exit"); child.kill("SIGTERM"); await exited; }
   }

@@ -101,9 +101,11 @@ test('homepage keeps clarification and previews belong to the second-stage desig
       const response = await page.request.fetch(fixture.address + url.pathname + url.search, { method: request.method(), maxRetries: request.method() === 'GET' ? 1 : 0, headers: { 'Content-Type': 'application/json', Origin: fixture.address }, data: request.postData() || undefined });
       await route.fulfill({ response });
     });
-    await page.goto('/'); await expect(page.getByRole('button', { name: 'Clarify my idea', exact: true })).toBeVisible();
+    await page.goto('/'); await expect(page.getByLabel('What should your app do?', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Regenerate', exact: true })).toHaveCount(0);
     await page.goto(`/?project=${project.id}`); await expect(page.getByLabel('High-level design')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Approve design and build app' })).toBeEnabled();
+    await page.getByRole('button', { name: 'Generate preview', exact: true }).click();
     await expect(page.getByRole('progressbar', { name: 'Generating your app preview' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Approve design and build app' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Edit App title', exact: true })).toBeEnabled();

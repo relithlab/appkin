@@ -15,6 +15,7 @@ async function execute() {
   const args = process.argv.slice(2);
   while (args.length) { const name = args.shift()!; const value = args.shift(); if (!['--run', '--brief', '--market', '--config', '--static-run'].includes(name) || !value) throw new Error('Invalid market-design argument'); options[name.slice(2)] = value; }
   const run = path.resolve(options.run), brief = await json(options.brief), config = await json(options.config), market = await json(options.market);
+  if (brief.market_signals?.classification === 'user_supplied_listings' && options['static-run']) throw new Error('Listing-only design accepts app listings and an approved outline.');
   const specs: any[] = [], locks: any[] = [], provenance: any[] = [];
   if (options['static-run']) {
     const observations = await loadReferenceObservations(path.resolve(options['static-run']));

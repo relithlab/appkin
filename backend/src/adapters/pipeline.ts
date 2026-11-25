@@ -18,7 +18,7 @@ const identifier = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/);
 export const DesignInput = z.object({
   request_key: identifier,
   base_app_id: z.string().min(1).max(240).optional(),
-  scan_ids: z.array(z.string().regex(/^scan-[a-f\d]{64}$/)).min(1).max(8),
+  scan_ids: z.array(z.string().regex(/^scan-[a-f\d]{64}$/)).max(8),
   brief: z.object({ name: z.string().trim().min(1).max(60), audience: z.string().max(600), purpose: z.string().max(600), goal: z.string().max(600), style: z.enum(["warm", "sage", "ink"]), coreTasks: z.array(z.string().min(1).max(80)).min(1).max(12).optional(), requiredStates: z.array(z.enum(["normal", "empty", "no_results", "error", "delete_confirmation", "unsaved_changes"])).min(1).max(6).optional() }).strict(),
   preferences: z.array(z.object({ app_id: z.string().regex(/^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/), feature_ids: z.array(z.string().min(1).max(240)).max(20) }).strict()).max(40),
   requested_features: z.array(z.string().min(1).max(240)).max(100).default([]),
@@ -29,9 +29,9 @@ export type DesignInputValue = z.infer<typeof DesignInput>;
 export type PipelineJob = { worker?: WorkerOwner; id: string; design_id: string; input: DesignInputValue; signature: string;
   status: "queued" | "running" | "waiting_inputs" | "waiting_user" | "succeeded" | "failed"; phase: string;
   created_at: string; updated_at: string; reference_apps: { appId: string; title: string; rank: number }[];
-  approvedConcept?: z.infer<typeof ConceptUi>; baseUi?: import("../../../pipeline/dist/src/integration.js").BaseUiEvidenceT; referenceOnly?: boolean; referenceJobId?: string; execution?: "apk" | "market"; progress?: PipelineProgress; missing_apps?: string[]; comparison_hash?: string; conflicts?: unknown[]; result?: Awaited<ReturnType<DesignService["get"]>>; error?: { code: string; message: string }; cli_exit_code?: number | null };
+  approvedConcept?: z.infer<typeof ConceptUi>; baseUi?: import("../../../pipeline/dist/src/integration.js").BaseUiEvidenceT; referenceOnly?: boolean; referenceJobId?: string; execution?: "apk" | "market" | "listing"; progress?: PipelineProgress; missing_apps?: string[]; comparison_hash?: string; conflicts?: unknown[]; result?: Awaited<ReturnType<DesignService["get"]>>; error?: { code: string; message: string }; cli_exit_code?: number | null };
 export type PipelineRunner = (request: { run: string; brief: string; market: string; config: string; apks: string[]; pauseForDecisions?: boolean; analysisOnly?: boolean; basis?: "market"; staticRun?: string }) => Promise<number | null>;
-export type PipelineOptions = { directory: string; apkDir?: string; toolRoot?: string; config?: string; observationConfig?: string; runner?: PipelineRunner; pauseForDecisions?: boolean; acquireApk?: ApkAcquirer };
+export type PipelineOptions = { directory: string; listingOnly?: boolean; apkDir?: string; toolRoot?: string; config?: string; observationConfig?: string; runner?: PipelineRunner; pauseForDecisions?: boolean; acquireApk?: ApkAcquirer };
 
 export function scopedCoreTasks(input: DesignInputValue) {
   const ids = new Set([...input.requested_features, ...input.preferences.flatMap(preference => preference.feature_ids)]);
@@ -114,7 +114,7 @@ export class PipelineJobs {
   async get(id: string): Promise<PipelineJob> {
     try {
       const job: PipelineJob = await json(this.file(id));
-      const run = path.join(this.options.directory, id, job.execution === "market" ? "market-design" : "analysis");
+      const run = path.join(this.options.directory, id, job.execution === "listing" ? "listing-design" : job.execution === "market" ? "market-design" : "analysis");
       if (job.progress && !(job.referenceOnly && ["succeeded", "failed"].includes(job.status)) && await exists(path.join(run, "run.json"))) {
         const state = await json(path.join(run, "run.json")), locks = await exists(path.join(run, "apps.lock.json")) ? await json(path.join(run, "apps.lock.json")) : [];
         const stages = state.stages || {}, active = state.active_stage;
@@ -123,7 +123,7 @@ export class PipelineJobs {
           const engine = locks.find((lock: any) => lock.package_name === app.appId), key = engine && `analyze-${engine.id}`;
           if (job.execution !== "market") app.analysis = app.download.status === "failed" ? "skipped" : key && stages[key] ? "completed" : key && active === key ? (["partial", "blocked", "interrupted"].includes(state.status) ? "failed" : "running") : "pending";
         }
-        const phase = active === "compare" ? "compare" : ["decide", "design"].includes(active) ? "merge" : "analysis";
+        const phase = job.execution === "listing" ? "merge" : active === "compare" ? "compare" : ["decide", "design"].includes(active) ? "merge" : "analysis";
         if (!["document", "complete"].includes(job.progress.stage)) job.progress.stage = phase;
         for (const step of job.progress.steps) {
           if (step.id === "analysis") step.status = job.execution === "market" || job.progress.apps.every(app => ["completed", "skipped"].includes(app.analysis)) ? "completed" : "running";
@@ -147,7 +147,7 @@ export class PipelineJobs {
       if (!/^pipeline-[a-f\d-]{36}\.json$/.test(file)) continue;
       const job = await this.get(file.slice(0, -5));
       if (!["queued", "running"].includes(job.status) || workerIsAlive(job.worker)) continue;
-      if (job.referenceOnly) {
+      if (job.referenceOnly && !this.options.listingOnly) {
         const market = await json(path.join(this.options.directory, job.id, "market.json"));
         job.worker = currentWorker(); job.status = "queued"; await write(this.file(job.id), job); this.enqueue(job, market.scans, market.reference_apps || market.apps); continue;
       }
@@ -180,8 +180,8 @@ export class PipelineJobs {
       if (preference.feature_ids.some(id => !hasFeature(id, preference.app_id))) throw new WorkbenchError("invalid_feature", "A selected feature is no longer available.");
     }
     if (new Set([...preferences.keys(), ...(input.base_app_id ? [input.base_app_id] : [])]).size > 5) throw new WorkbenchError("too_many_references", "Choose at most five reference apps, including the base app.");
-    const apps = [...all.values()].sort((a, b) => Number(b.appId === input.base_app_id) - Number(a.appId === input.base_app_id) || Number(preferences.has(b.appId)) - Number(preferences.has(a.appId)) || b.score - a.score || a.rank - b.rank || a.appId.localeCompare(b.appId)).slice(0, 5);
-    if (!apps.length) throw new WorkbenchError("missing_signals", "Collect reference apps before creating a design.");
+    const apps = (this.options.listingOnly ? [...all.values()] : [...all.values()].sort((a, b) => Number(b.appId === input.base_app_id) - Number(a.appId === input.base_app_id) || Number(preferences.has(b.appId)) - Number(preferences.has(a.appId)) || b.score - a.score || a.rank - b.rank || a.appId.localeCompare(b.appId))).slice(0, 5);
+    if (!apps.length && !this.options.listingOnly) throw new WorkbenchError("missing_signals", "Collect reference apps before creating a design.");
     return withLock(path.join(this.options.directory, "submit.lock"), async () => {
       const indexFile = path.join(this.options.directory, "index.json"); const index = await exists(indexFile) ? await json(indexFile) : {};
       const signature = semanticHash(preparation ? { input, preparation } : input);
@@ -209,7 +209,7 @@ export class PipelineJobs {
   async confirm(id: string, comparisonHash: string, selections: { conflict_id: string; option_id: string }[]) {
     const job = await this.get(id);
     if (job.status !== "waiting_user") throw new WorkbenchError("stale_decision", "These choices are no longer waiting for confirmation.", 409);
-    const run = path.join(this.options.directory, id, job.execution === "market" ? "market-design" : "analysis"), comparison = await json(path.join(run, "synthesis/comparison.json"));
+    const run = path.join(this.options.directory, id, job.execution === "listing" ? "listing-design" : job.execution === "market" ? "market-design" : "analysis"), comparison = await json(path.join(run, "synthesis/comparison.json"));
     if (semanticHash(comparison) !== comparisonHash || comparisonHash !== job.comparison_hash) throw new WorkbenchError("stale_decision", "The reference choices changed. Reload the project.", 409);
     if (selections.length !== comparison.conflicts.length || new Set(selections.map(s => s.conflict_id)).size !== selections.length) throw new WorkbenchError("invalid_decision", "Choose one option for each product decision.", 422);
     const decisions = Decisions.parse({ chosen_by: "user", selections: selections.map(selection => {
@@ -229,9 +229,57 @@ export class PipelineJobs {
     if (job.referenceOnly) this.referenceTail = this.referenceTail.then(() => this.run(job, scans, apps)).catch(() => undefined);
     else this.tail = this.tail.then(() => this.run(job, scans, apps)).catch(() => undefined);
   }
+  private async runListingDesign(job: PipelineJob, apps: MarketApp[]) {
+    if (!job.input.approved_outline || job.referenceOnly) throw new WorkbenchError("outline_required", "Approve your app plan before building.", 409);
+    const directory = path.join(this.options.directory, job.id);
+    const run = path.join(directory, "listing-design");
+    const { document } = job.input.approved_outline;
+    const base = apps.find(app => app.appId === job.input.base_app_id);
+    const brief = {
+      project_name: job.input.brief.name, target_users: job.input.brief.audience || "Personal use",
+      core_tasks: document.features.map(feature => feature.title),
+      ...(job.input.brief.requiredStates ? { required_states: job.input.brief.requiredStates } : {}),
+      max_features: 5, max_navigation: 3, offline_only: true,
+      implementation: "Android Kotlin / Jetpack Compose", excluded: ["accounts", "cloud sync"],
+      scope: "Implement the approved high-level design. Preserve its features, flows, appearance, choices, and exclusions. Use the supplied listings only as context for the user's approved choices.",
+      market_signals: {
+        classification: "user_supplied_listings",
+        approved_high_level: job.input.approved_outline,
+        ...(job.approvedConcept ? { approved_concept: job.approvedConcept } : {}),
+        ...(base ? { foundation: { app_id: base.appId, title: base.title, purpose: base.summary } } : {}),
+      },
+    };
+    const marketFile = path.join(directory, "listing-input.json");
+    const briefFile = path.join(directory, "listing-brief.json");
+    const market = { classification: "user_supplied_listings", reference_apps: apps };
+    await write(marketFile, market);
+    await write(briefFile, brief);
+    job.execution = "listing";
+    job.progress = { stage: "merge", apps: [], steps: [{ id: "merge", label: "Prepare your detailed design", status: "running" }, { id: "document", label: "Save your design", status: "pending" }] };
+    job.phase = "Preparing your detailed design…";
+    await write(this.file(job.id), job);
+    const config = this.options.config || path.join(pipelineRoot, "config/runtime.pipeline.json");
+    const runner = this.options.runner || processPipelineRunner();
+    job.cli_exit_code = await runner({ run, apks: [], brief: briefFile, market: marketFile, config, basis: "market" });
+    if (job.cli_exit_code !== 0) throw new WorkbenchError("design_review_failed", "The detailed design needs another pass. Your choices are saved.", 422);
+    const review = await json(path.join(run, "synthesis/design-review.json"));
+    if (!review.passed || review.issues.some((issue: { severity: string }) => issue.severity === "blocking")) throw new WorkbenchError("design_review_failed", "The detailed design needs another pass.", 422);
+    job.progress.steps[0].status = "completed";
+    job.progress.steps[1].status = "running";
+    job.progress.stage = "document";
+    job.phase = "Saving your design…";
+    await write(this.file(job.id), job);
+    job.result = await this.service.initialize(job.design_id, run, await json(config));
+    await write(path.join(this.service.store.directory(job.design_id), "market-handoff.json"), market);
+    job.status = "succeeded";
+    job.phase = "Your design is ready.";
+    job.progress.stage = "complete";
+    job.progress.steps[1].status = "completed";
+  }
   private async run(job: PipelineJob, scans: MarketResult[], apps: MarketApp[]) {
     job.worker = currentWorker(); job.status = "running"; job.phase = "Checking reference files…"; delete job.missing_apps; await write(this.file(job.id), job);
     try {
+      if (this.options.listingOnly) { await this.runListingDesign(job, apps); return; }
       if (job.baseUi) await baseUiImages(job.baseUi);
       const missing: string[] = [], apks: string[] = [], locks: { appId: string; apk_sha256: string }[] = [];
       job.progress = { stage: "download", apps: apps.map(app => ({ appId: app.appId, title: app.title, download: { status: "pending", bytes: 0 }, analysis: "pending" })), steps: [{ id: "download", label: "Get reference apps", status: "running" }, { id: "analysis", label: "Review reference apps", status: "pending" }, { id: "compare", label: "Compare features", status: "pending" }, { id: "merge", label: "Merge the design", status: "pending" }, { id: "document", label: "Write your design document", status: "pending" }] };

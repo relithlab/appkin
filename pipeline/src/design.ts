@@ -111,7 +111,8 @@ async function codexDesign(run:string,state:any,model:Claude,base:any,comparison
   throw new Error('Design remains draft after two targeted repairs');
 }
 export async function synthesize(run: string, state: any, claude: Claude, brief: any, specs: any[]) {
-  const observations = await loadReferenceObservations(run);
+  const listingOnly = brief.market_signals?.classification === "user_supplied_listings";
+  const observations = listingOnly ? [] : await loadReferenceObservations(run);
   if (observations.length) {
     brief.market_signals = { ...brief.market_signals, reference_observations: observations };
     await write(path.join(run, 'brief.json'), brief);
@@ -120,12 +121,19 @@ export async function synthesize(run: string, state: any, claude: Claude, brief:
   const dir = path.join(run, 'synthesis');
   let comparison: any, decisions: any;
   await stage(run, state, 'compare', ['synthesis/comparison.json'], async () => {
-    comparison = await claude.ask('compare', await claude.prompt('compare'), base, Comparison, c => validateComparison(c, specs));
+    comparison = listingOnly ? { tasks: [], conflicts: [], coverage: [] } : await claude.ask('compare', await claude.prompt('compare'), base, Comparison, c => validateComparison(c, specs));
     await write(path.join(dir, 'comparison.json'), comparison); await write(path.join(dir, 'conflicts.json'), comparison.conflicts);
   }, async () => validateComparison(await json(path.join(dir, 'comparison.json')), specs));
   comparison = await json(path.join(dir, 'comparison.json'));
   if (state.human_decisions && comparison.conflicts.length && !(await exists(path.join(run, 'human-decisions.json')))) return 'waiting_user';
   await stage(run, state, 'decide', ['synthesis/decisions.json'], async () => {
+    if (listingOnly) {
+      await write(path.join(dir, 'decisions.json'), Decisions.parse({
+        chosen_by: 'user', selections: [],
+        global_consistency: { offline: true, features_within_limit: true, navigation_within_limit: true, compatible: true, explanation: 'The user approved the high-level design as the scope for implementation.' },
+      }));
+      return;
+    }
     if (state.human_decisions) {
       decisions = comparison.conflicts.length ? Decisions.parse(await json(path.join(run, 'human-decisions.json'))) : {
         chosen_by: 'user', selections: [], global_consistency: { offline: true, features_within_limit: true, navigation_within_limit: true, compatible: true, explanation: 'No source-app conflicts require a user choice.' },

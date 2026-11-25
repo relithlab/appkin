@@ -106,17 +106,17 @@ fi
 say "Preparing the design backend"
 bash "$FRONTEND/scripts/setup-design.sh"
 
-# 3. Market-signal scanner. Missing setup shows a connection error in Meld.
+# 3. Google Play reference lookup.
 if [ -n "${MELD_MARKET_PYTHON:-}" ]; then
-  note "Market scanner: using MELD_MARKET_PYTHON=$MELD_MARKET_PYTHON"
+  note "Reference lookup: using MELD_MARKET_PYTHON=$MELD_MARKET_PYTHON"
 elif [ ! -f "$SCANNER/pyproject.toml" ]; then
-  note "Market scanner not found at $SCANNER; app discovery will show a connection error."
+  note "Reference lookup package not found at $SCANNER; users can continue from a description."
 elif [ ! -f "$SCANNER/.venv/.meld-ready" ] ||
   [ "$SCANNER/pyproject.toml" -nt "$SCANNER/.venv/.meld-ready" ] ||
-  ! "$SCANNER/.venv/bin/python" -c 'import app_market.scanner' >/dev/null 2>&1; then
-  say "Setting up the market-signal scanner"
+  ! (cd "$SCANNER" && .venv/bin/python -c 'import app_market.reference') >/dev/null 2>&1; then
+  say "Setting up Google Play reference lookup"
   MELD_MARKET_DIR="$SCANNER" bash "$FRONTEND/scripts/setup-market.sh" ||
-    note "Market signals are not set up; app discovery will show a connection error."
+    note "Reference lookup is not set up; users can continue from a description."
 fi
 export MELD_MARKET_DIR="$SCANNER"
 

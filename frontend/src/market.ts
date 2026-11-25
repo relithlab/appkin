@@ -5,7 +5,7 @@ import type { Feature, ReferenceApp } from "./data";
 // One ranked app from the local market-signal scanner (third_parties/new_app_agent),
 // normalized by the local server. Values are public Google Play snapshots.
 export type MarketApp = {
-  provenance?: "curated_apk";
+  provenance?: "curated_apk" | "user_listing";
   appId: string;
   rank: number;
   title: string;
@@ -165,7 +165,7 @@ function marketApp(v: unknown): MarketApp {
     rank < 1 ||
     typeof score !== "number" ||
     !Number.isInteger(score) ||
-    (score < 1 && !(v.provenance === "curated_apk" && score === 0)) ||
+    (score < 1 && !((v.provenance === "curated_apk" || v.provenance === "user_listing") && score === 0)) ||
     score > 15
   )
     throw new Error("Invalid market app");
@@ -210,7 +210,7 @@ function marketApp(v: unknown): MarketApp {
       ? { listedFeatures: parseListedFeatures(v.listedFeatures) }
       : {}),
     ...(v.retained === true ? { retained: true } : {}),
-    ...(v.provenance === "curated_apk" ? { provenance: "curated_apk" as const } : {}),
+    ...(v.provenance === "curated_apk" || v.provenance === "user_listing" ? { provenance: v.provenance } : {}),
   };
 }
 
@@ -390,7 +390,7 @@ export function marketReferenceApp(
       "Sparkles",
     color,
     bg,
-    label: app.retained
+    label: app.provenance === "user_listing" ? "Google Play listing" : app.retained
       ? "Selected from an earlier scan"
       : `#${app.rank} in this scan`,
     features,

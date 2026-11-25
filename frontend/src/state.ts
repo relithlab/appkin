@@ -3,12 +3,14 @@ import type { Intent } from "./intent";
 import { defaultComplexity, fitsFilter } from "./feasibility";
 import type { ComplexityFilter } from "./feasibility";
 import { canonicalDomain } from "./data";
-import { buildCatalog, parseMarketResult, referenceFit } from "./market";
+import { buildCatalog, parseMarketResult, referenceFit, marketReferenceApp } from "./market";
 import type { ListedFeatures, MarketApp, MarketResult } from "./market";
 export type Style = "warm" | "sage" | "ink";
 export type Draft = {
   visualDesign?: import("../../shared/visual-design").VisualDesignRef;
   version: 1;
+  idea?: string;
+  referenceListings?: MarketResult[];
   workspaceId?: string;
   complexity?: ComplexityFilter;
   discoveryStarted?: boolean;
@@ -136,6 +138,18 @@ export function loadDraft(): Draft {
           ],
         ]),
     );
+    if (typeof raw.idea === "string") d.idea = raw.idea.slice(0, 3000);
+    if (Array.isArray(raw.referenceListings)) {
+      d.referenceListings = raw.referenceListings.slice(0, 5).flatMap((item: unknown) => {
+        try {
+          const listing = parseMarketResult(item);
+          return listing.scanId && listing.apps.length >= 1 && listing.apps.length <= 5 && listing.apps.every(app => app.provenance === "user_listing") ? [listing] : [];
+        } catch { return []; }
+      });
+      const apps = (d.referenceListings || []).flatMap(listing => listing.apps.map(app => marketReferenceApp(listing.domain, app)));
+      d.selected = Object.fromEntries(apps.map(app => [app.id, app.features.filter(feature => Array.isArray(rawSelected[app.id]) && rawSelected[app.id].includes(feature.id)).map(feature => feature.id)]));
+      d.baseAppId = apps.some(app => app.id === raw.baseAppId) ? raw.baseAppId : undefined;
+    }
     for (const key of ["name", "audience", "description", "goal"] as const)
       if (typeof raw[key] === "string")
         d[key] = raw[key].slice(0, key === "name" ? 60 : 600);

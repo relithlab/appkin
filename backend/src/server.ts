@@ -1,3 +1,4 @@
+import { referenceAppsApi } from "./reference-apps";
 import { visualDesignApi, VisualDesignService } from "./visual-designs";
 import { accountApi, AccountService } from "./accounts";
 import { createServer } from "node:http";
@@ -7,15 +8,10 @@ import { fileURLToPath } from "node:url";
 import { ProjectService } from "./projects";
 import { projectOptionsFromEnv } from "./api";
 import { workflowApi, workflowEnvironment } from "../../frontend/server/workflow";
-import { marketApi, marketOptionsFromEnv } from "./adapters/market";
-import { claudeApi, claudeOptionsFromEnv } from "./adapters/claude";
-import { suggestionsApi } from "./adapters/suggestions";
-import { designApi } from "./adapters/design";
 import { send } from "./http";
 import { servingMiddleware } from "./serving";
 import { diagnosticMiddleware } from "./diagnostics";
 import { promises as fs } from "node:fs";
-import { intentApi } from "../../frontend/server/intent";
 import { stopOwnedProcesses } from "../../pipeline/dist/src/integration.js";
 import type { Middleware } from "./http";
 
@@ -32,11 +28,7 @@ const host = { middlewares: { use(handler: Middleware) { middleware.push(handler
 accountApi(account).configureServer(host);
 visualDesignApi(new VisualDesignService(path.join(frontendDir, ".meld-cache/visual-designs")), account).configureServer(host);
 workflowApi(Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => typeof entry[1] === "string")), frontendDir, options.signals, service).configureServer(host);
-intentApi(path.join(frontendDir, ".meld-cache")).configureServer(host);
-marketApi({ ...marketOptionsFromEnv(env, frontendDir), onResult: result => options.signals.record(result) }).configureServer(host);
-claudeApi(claudeOptionsFromEnv(env, frontendDir)).configureServer(host);
-suggestionsApi(Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => typeof entry[1] === "string"))).configureServer(host);
-designApi({ root: options.designs.store.root, signals: options.signals, pipeline: { ...options.pipeline, directory: path.join(frontendDir, ".meld-cache/pipeline") }, service: options.designs, exampleId: options.exampleId }).configureServer(host);
+referenceAppsApi(env, frontendDir, options.signals).configureServer(host);
 const server = createServer((request, response) => {
   let index = 0;
   const next = () => { const handler = middleware[index++]; if (!handler) return send(response, 404, { error: { code: "not_found", message: "Endpoint not found." } }); void Promise.resolve().then(() => handler(request, response, next)).catch(() => send(response, 500, { error: { code: "server_error", message: "The request failed." } })); };

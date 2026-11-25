@@ -9,17 +9,6 @@ import { randomUUID } from "node:crypto";
 import { DesignInput, scopedCoreTasks } from "../server/pipeline";
 import { fixtureData } from "../../pipeline/tests/fixtures/workbench";
 import { validateDesign } from "../../pipeline/dist/src/validate.js";
-import type { Page } from "@playwright/test";
-
-async function startIdea(page: Page, domain: string) {
-  const plan = { summary: `A small ${domain} app`, audience: "One person", features: [{ name: "Core activity", terms: ["local"] }], exclusions: [], assumptions: [], topics: [{ domain, queries: [domain.toLowerCase() + " app"] }] };
-  await page.route("**/api/intent/clarify", route => route.fulfill({ json: { message: "Ready to search.", questions: [], plan } }));
-  await page.goto("/");
-  await page.getByLabel("What would you like to build?", { exact: true }).fill(`A small ${domain} app`);
-  await page.getByRole("button", { name: "Clarify my idea" }).click();
-  await page.getByRole("button", { name: "Confirm and find apps" }).click();
-}
-
 test("timer and habit briefs do not inherit note tasks from package names or unselected features", () => {
   const feature = { id: "org.notes.app:countdown", name: "Countdown timer", description: "Start, pause and reset a local session." };
   const input = DesignInput.parse({ request_key: randomUUID(), scan_ids: ["scan-" + "a".repeat(64)], brief: { name: "Focus", audience: "Me", purpose: "Focus", goal: "Focus", style: "sage" }, preferences: [{ app_id: "org.notes.app", feature_ids: [feature.id] }], feature_requests: [feature, { id: "unused", name: "Notes", description: "Save notes" }] });
@@ -119,7 +108,7 @@ test("unknown workflows remain visible and get summaries unless the user chooses
 
 test("first page asks for an idea and does not require domain choices", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByLabel("What would you like to build?", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("What should your app do?", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Select your domains" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Explore selected domains" })).toHaveCount(0);
 });
@@ -141,36 +130,6 @@ for (const example of addedDomains) {
     expect(assessFit({ title: example.title, summary: example.summary.replace(/offline|local/g, ""), description: "Account required. Cloud sync." }, example.domain).level).toBe("review");
   });
 
-  test(`${example.domain}: discovery, filtering, card selection and reload work`, async ({ page }) => {
-    const rows = [
-      { ...scannerApp(1), title: example.title, store_summary: example.summary, store_description: example.summary },
-      { ...scannerApp(0), title: "Focus Timer", store_summary: "An offline timer", store_description: "An offline timer" },
-      { ...scannerApp(2), title: example.title + " Plus", store_summary: example.summary, store_description: example.complex },
-    ];
-    const result = fromScannerReport(example.domain, { ...scannerReport(example.domain), ranking: rows });
-    result.apps[0].listedFeatures = { items: [{ name: "Local entries", detail: example.summary }], model: "test", template: "test", generatedAt: new Date().toISOString() };
-    await page.route("**/api/market/status", r => r.fulfill({ json: { available: true } }));
-    await page.route("**/api/market/scan", r => {
-      expect(r.request().postDataJSON().domain).toBe(example.domain);
-      return r.fulfill({ json: { result } });
-    });
-    await startIdea(page, example.domain);
-    await expect(page.locator(".studio-reference-card")).toHaveCount(2);
-    await expect(page.locator(".studio-reference-card", { hasText: "Focus Timer" })).toContainText("Needs review:");
-    await expect(page.locator(".studio-reference-card", { hasText: "Focus Timer" }).locator(".studio-reference-review")).toHaveCSS("margin-top", "0px");
-    await page.getByLabel("App complexity").selectOption("simple");
-    await expect(page.locator(".studio-reference-card")).toHaveCount(1);
-    await expect(page.locator(".studio-reference-card h3")).toHaveText(example.title);
-    const select = page.getByRole("button", { name: `Select all features from ${example.title}`, exact: true });
-    await select.click();
-    await expect(page.getByRole("button", { name: `Clear all features from ${example.title}`, exact: true })).toHaveAttribute("aria-pressed", "true");
-    await page.reload();
-    await expect(page.getByLabel("App complexity")).toHaveValue("simple");
-    await expect(page.getByRole("button", { name: `Clear all features from ${example.title}`, exact: true })).toHaveAttribute("aria-pressed", "true");
-    await page.getByLabel("App complexity").selectOption("review");
-    await expect(page.locator(".studio-reference-card")).toHaveCount(2);
-    await expect(page.locator(".studio-reference-card", { hasText: example.title + " Plus" })).toHaveCount(0);
-  });
 }
 
 test("new domains keep shared journals, reading services and fixed course decks out", () => {
@@ -186,26 +145,6 @@ test("new domains keep shared journals, reading services and fixed course decks 
   expect(assessFit({ title: "Auto Tally Counter", summary: "Tap or auto counting" }, "Counters & tallies").level).toBe("complex");
   expect(assessFit({ title: "Counter", summary: "Count by NFC with webhooks" }, "Counters & tallies").level).toBe("complex");
   expect(featureFitsScope("Automatic counting", "Detect objects using a camera")).toBe(false);
-});
-
-test("catalog filter never lets a complex app into the simple selection", async ({ page }) => {
-  const rows = Array.from({ length: 12 }, (_, i) => ({ ...scannerApp(1, i + 1), app_id: `org.test.notes${i}`, title: `Local Notes ${i}` }));
-  rows[0].title = "AI Notes";
-  rows[1].store_description = "Sync notes across devices";
-  const result = { ...fromScannerReport("Notes & lists", { ...scannerReport("Notes & lists"), ranking: rows }), scanId: "scan-" + "a".repeat(64) };
-  await page.route("**/api/market/status", r => r.fulfill({ json: { available: true } }));
-  await page.route("**/api/market/scan", r => r.fulfill({ json: { result } }));
-  await startIdea(page, "Notes & lists");
-  await expect(page.locator(".studio-reference-card")).toHaveCount(8);
-  await page.getByRole("button", { name: "Show 3 more matches" }).click();
-  await expect(page.locator(".studio-reference-card")).toHaveCount(11);
-  await page.getByLabel("App complexity").selectOption("simple");
-  await expect(page.locator(".studio-reference-card")).toHaveCount(10);
-  await page.getByLabel("App complexity").selectOption("review");
-  await expect(page.locator(".studio-reference-card")).toHaveCount(11);
-  await expect(page.locator(".studio-reference-card", { hasText: "AI Notes" })).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByLabel("App complexity")).toHaveValue("review");
 });
 
 test("backend rejects complex apps and too many features even if the browser is bypassed", async ({ request }) => {

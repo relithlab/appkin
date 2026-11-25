@@ -4,7 +4,7 @@ import type { Feature, ReferenceApp } from "./catalog";
 // One ranked app from the local market-signal scanner (third_parties/new_app_agent),
 // normalized by the local server. Values are public Google Play snapshots.
 export type MarketApp = {
-  provenance?: "curated_apk";
+  provenance?: "curated_apk" | "user_listing";
   appId: string;
   rank: number;
   title: string;
@@ -110,6 +110,7 @@ const text = (v: unknown, max: number) =>
   typeof v === "string" ? v.trim().slice(0, max) : "";
 const count = (v: unknown) =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0;
+export const REFERENCE_DOMAIN = "Reference apps";
 export const packageId = /^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/;
 // One line of plain text: no control characters, collapsed whitespace.
 export const plainLine = (v: unknown, max: number) =>
@@ -164,7 +165,7 @@ function marketApp(v: unknown): MarketApp {
     rank < 1 ||
     typeof score !== "number" ||
     !Number.isInteger(score) ||
-    (score < 1 && !(v.provenance === "curated_apk" && score === 0)) ||
+    (score < 1 && !((v.provenance === "curated_apk" || v.provenance === "user_listing") && score === 0)) ||
     score > 15
   )
     throw new Error("Invalid market app");
@@ -209,7 +210,7 @@ function marketApp(v: unknown): MarketApp {
       ? { listedFeatures: parseListedFeatures(v.listedFeatures) }
       : {}),
     ...(v.retained === true ? { retained: true } : {}),
-    ...(v.provenance === "curated_apk" ? { provenance: "curated_apk" as const } : {}),
+    ...(v.provenance === "curated_apk" || v.provenance === "user_listing" ? { provenance: v.provenance } : {}),
   };
 }
 
@@ -397,7 +398,7 @@ export function marketReferenceApp(
   chosen: unknown = [],
 ): ReferenceApp {
   const listed = listedFeatureChoices(app);
-  const samples = listed.length ? [] : sampleFeatureIds(domain, app);
+  const samples = listed.length || app.provenance === "user_listing" ? [] : sampleFeatureIds(domain, app);
   const kept = Array.isArray(chosen)
     ? Object.keys(featureById).filter(
         (id) => chosen.includes(id) && !samples.includes(id),
@@ -421,7 +422,7 @@ export function marketReferenceApp(
       "Sparkles",
     color,
     bg,
-    label: app.retained
+    label: app.provenance === "user_listing" ? "Google Play listing" : app.retained
       ? "Selected from an earlier scan"
       : `#${app.rank} on Google Play`,
     features,

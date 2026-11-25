@@ -14,7 +14,7 @@ export default function VisualIdea({ project, disabled = false, onPendingChange,
   const running = posting || design?.status === "running";
   const latest = design?.history.find(version => version.id === selected) || design?.history.at(-1);
   const stale = Boolean(design && design.outlineRevision !== revision);
-  const pending = !error && design?.status !== "failed" && (!ready || running || !design || stale || project.brief.visualDesign?.id !== design.id);
+  const pending = !error && design?.status !== "failed" && Boolean(posting || design && (running || stale || project.brief.visualDesign?.id !== design.id));
   useEffect(() => { onPendingChange(pending); return () => onPendingChange(false); }, [pending, onPendingChange]);
   useEffect(() => {
     let stopped = false;
@@ -38,8 +38,8 @@ export default function VisualIdea({ project, disabled = false, onPendingChange,
     finally { lock.current = false; setPosting(false); }
   }
   useEffect(() => {
-    if (ready && !disabled && !running && startedRevision.current !== revision) void generate();
-  }, [ready, disabled, running, revision]);
+    if (ready && design && !disabled && !running && startedRevision.current !== revision) void generate();
+  }, [ready, design?.id, disabled, running, revision]);
   useEffect(() => {
     if (design?.status !== "running") return;
     let stopped = false, timer: ReturnType<typeof setTimeout>;
@@ -63,12 +63,12 @@ export default function VisualIdea({ project, disabled = false, onPendingChange,
     })();
   }, [design?.id, design?.status, revision, disabled, project.brief.visualDesign?.id]);
   return <section className="design-preview-panel" aria-label="Design preview">
-    <header><p className="studio-eyebrow">PREVIEW YOUR DESIGN</p><h2>Your app, at a glance.</h2><p>Updates automatically when you save or apply changes to the design.</p></header>
-    <div className="visual-stage">{latest ? <img className="visual-preview" src={`/api/visual-designs/${latest.id}/image`} alt="Generated static app design preview" /> : <div className="visual-placeholder"><span>YOUR APP, TAKING SHAPE</span><div /><div /><div /><p>Your design preview will appear here.</p></div>}</div>
+    <header><p className="studio-eyebrow">PREVIEW YOUR DESIGN</p><h2>Your app, at a glance.</h2><p>Generate an optional visual preview of the current design.</p></header>
+    <div className="visual-stage">{latest ? <img className="visual-preview" src={`/api/visual-designs/${latest.id}/image`} alt="Generated static app design preview" /> : <div className="visual-placeholder"><span>YOUR APP, TAKING SHAPE</span><div /><div /><div /><p>Generate a preview to see the screens.</p></div>}</div>
     {design?.status === "running" ? <VisualProgress createdAt={design.createdAt} progress={design.progress} estimatedSeconds={design.estimatedSeconds} /> : posting && <p role="status">Preparing your preview…</p>}
     {(error || design?.error) && <p role="alert" className="studio-error">{error || design?.error}</p>}
     {stale && !running && <p className="visual-caption">Updating the image to match your latest design.</p>}
     {latest && <div className="visual-history" aria-label="Design versions">{design?.history.map((version, index) => <button key={version.id} aria-pressed={latest.id === version.id} onClick={() => setSelected(version.id)}>v{index + 1}</button>)}</div>}
-    <div className="preview-footer"><span>Static UI preview</span><button className="studio-text-button" disabled={disabled || running || !ready} onClick={() => { attaching.current = null; void generate(true); }}>{design?.status === "failed" || error ? "Retry preview" : "Regenerate"}</button></div>
+    <div className="preview-footer"><span>Static UI preview</span><button className="studio-text-button" disabled={disabled || running || !ready} onClick={() => { attaching.current = null; void generate(true); }}>{design?.status === "failed" || error ? "Retry preview" : design ? "Regenerate" : "Generate preview"}</button></div>
   </section>;
 }

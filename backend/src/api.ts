@@ -1,6 +1,6 @@
 import { selectedModel } from "./model-selection";
 import { probeConnection } from "./accounts";
-import { baseUiResolver, readBaseUiEvidence } from "./base-ui";
+import { readBaseUiEvidence } from "./base-ui";
 import { imageMediaType } from "../../pipeline/dist/src/integration.js";
 import path from "node:path";
 import { promises as fs } from "node:fs";
@@ -9,20 +9,16 @@ import { DesignService, pipelineRoot, z, fileSha, json, WorkbenchError } from ".
 import { ProjectService, CreateProject, PatchProject, Action, ChangeAction, ConfirmAction, RestoreAction, BuildAction, OutlinePatch } from "./projects";
 import type { ProjectOptions } from "./projects";
 import { SignalsStore } from "./adapters/signals";
-import { marketOptionsFromEnv, createMarketService } from "./adapters/market";
-import { researchRunner } from "./research";
 import { highLevelRunner } from "./high-level";
-import { apkAcquirer } from "./apk-download";
 import { androidBuildRunner } from "./build";
-import { explainConflicts } from "./choices";
 import { readBody, send } from "./http";
 import type { Middleware } from "./http";
 
 export function projectOptionsFromEnv(env: Record<string, string | undefined>, frontendDir: string): ProjectOptions {
   const cache = path.join(frontendDir, ".meld-cache"), root = path.dirname(pipelineRoot);
   return { directory: path.join(cache, "workflow"), designs: new DesignService(pipelineRoot, path.join(cache, "designs")), signals: new SignalsStore(path.join(cache, "signals")),
-    pipeline: { directory: path.join(cache, "workflow/analysis-jobs"), apkDir: env.MELD_APK_DIR && path.resolve(env.MELD_APK_DIR), toolRoot: env.MELD_PIPELINE_TOOL_ROOT && path.resolve(env.MELD_PIPELINE_TOOL_ROOT), config: env.MELD_PIPELINE_CONFIG && path.resolve(env.MELD_PIPELINE_CONFIG), observationConfig: env.MELD_REA_OBSERVATION_CONFIG && path.resolve(env.MELD_REA_OBSERVATION_CONFIG), acquireApk: env.MELD_APK_AUTO_DOWNLOAD === "false" ? undefined : apkAcquirer({ aapt: env.MELD_AAPT || path.join(env.MELD_ANDROID_SDK || env.ANDROID_HOME || env.ANDROID_SDK_ROOT || "", "build-tools/35.0.0/aapt2") }) },
-    highLevel: highLevelRunner, baseUi: baseUiResolver(path.join(cache, "workflow"), env.MELD_UI_VALIDATION_CONFIG && path.resolve(env.MELD_UI_VALIDATION_CONFIG)), prepareReferences: env.MELD_BACKGROUND_REFERENCES !== "false", exampleId: env.MELD_DESIGN_EXAMPLE, featuredProjectId: env.MELD_PROJECT_EXAMPLE, featuredProjectIds: env.MELD_PROJECT_EXAMPLES?.split(",").map(id => id.trim()).filter(Boolean), research: researchRunner(marketOptionsFromEnv(env, frontendDir)), explainConflicts,
+    pipeline: { directory: path.join(cache, "workflow/analysis-jobs"), config: env.MELD_PIPELINE_CONFIG && path.resolve(env.MELD_PIPELINE_CONFIG), listingOnly: true },
+    highLevel: highLevelRunner, exampleId: env.MELD_DESIGN_EXAMPLE, featuredProjectId: env.MELD_PROJECT_EXAMPLE, featuredProjectIds: env.MELD_PROJECT_EXAMPLES?.split(",").map(id => id.trim()).filter(Boolean),
     build: androidBuildRunner({ sdk: env.MELD_ANDROID_SDK || env.ANDROID_HOME || env.ANDROID_SDK_ROOT || "", javaHome: env.JAVA_HOME || "/usr/lib/jvm/java-21-openjdk-amd64", templateDirectory: path.join(root, "backend/templates/android"), uiValidationConfig: env.MELD_UI_VALIDATION_CONFIG ? path.resolve(env.MELD_UI_VALIDATION_CONFIG) : undefined, nativeSmoke: env.MELD_NATIVE_SMOKE_PROJECT && env.MELD_NATIVE_SMOKE_ADB ? { projectId: env.MELD_NATIVE_SMOKE_PROJECT, script: env.MELD_NATIVE_SMOKE_SCRIPT ? path.resolve(env.MELD_NATIVE_SMOKE_SCRIPT) : path.join(root, "frontend/tests/puzzle-native-smoke.py"), adb: env.MELD_NATIVE_SMOKE_ADB, serial: env.MELD_NATIVE_SMOKE_SERIAL || "emulator-5580", output: env.MELD_NATIVE_SMOKE_OUTPUT ? path.resolve(env.MELD_NATIVE_SMOKE_OUTPUT) : path.join(frontendDir, "qa-screenshots/puzzle-harbor") } : undefined }) };
 }
 export function projectsMiddleware(service: ProjectService, availability?: () => Promise<Record<string, unknown>>): Middleware {
@@ -48,8 +44,8 @@ export function projectsMiddleware(service: ProjectService, availability?: () =>
       }
       if (parts.length === 3 && request.method === "POST") {
         const input = await readBody(request);
-        if (parts[2] === "reference-preparation") return send(response, 202, await service.prepareReferences(id));
-        if (parts[2] === "research") return send(response, 202, await service.research(id, Action.parse(input)));
+        if (!service.options.pipeline.listingOnly && parts[2] === "reference-preparation") return send(response, 202, await service.prepareReferences(id));
+        if (!service.options.pipeline.listingOnly && parts[2] === "research") return send(response, 202, await service.research(id, Action.parse(input)));
         if (parts[2] === "design") return send(response, 202, await service.design(id, Action.parse(input)));
         if (parts[2] === "changes") return send(response, 202, await service.change(id, ChangeAction.parse(input)));
         if (parts[2] === "restore") return send(response, 202, await service.restore(id, RestoreAction.parse(input)));
@@ -107,7 +103,6 @@ function claudeCliLoggedIn() {
   if (result.status !== 0) return false;
   try { return JSON.parse(result.stdout).loggedIn === true; } catch { return true; }
 }
-export function defaultAvailability(env: Record<string, string | undefined>, frontendDir: string) {
-  const market = createMarketService(marketOptionsFromEnv(env, frontendDir));
-  return async () => ({ uiReviewConfigured: Boolean(env.MELD_UI_VALIDATION_CONFIG), referenceObservationConfigured: Boolean(env.MELD_REA_OBSERVATION_CONFIG), researchAvailable: await market.isAvailable(), designAvailable: selectedModel() ? (await probeConnection(selectedModel()!.provider)).loggedIn : claudeCliLoggedIn(), buildAvailable: await fs.access(path.join(env.MELD_ANDROID_SDK || env.ANDROID_HOME || env.ANDROID_SDK_ROOT || "", "platforms/android-35/android.jar")).then(() => true, () => false) && await fs.access(path.join(env.JAVA_HOME || "", "bin/java")).then(() => true, () => false) });
+export function defaultAvailability(env: Record<string, string | undefined>) {
+  return async () => ({ uiReviewConfigured: Boolean(env.MELD_UI_VALIDATION_CONFIG), referenceObservationConfigured: false, researchAvailable: false, designAvailable: selectedModel() ? (await probeConnection(selectedModel()!.provider)).loggedIn : claudeCliLoggedIn(), buildAvailable: await fs.access(path.join(env.MELD_ANDROID_SDK || env.ANDROID_HOME || env.ANDROID_SDK_ROOT || "", "platforms/android-35/android.jar")).then(() => true, () => false) && await fs.access(path.join(env.JAVA_HOME || "", "bin/java")).then(() => true, () => false) });
 }

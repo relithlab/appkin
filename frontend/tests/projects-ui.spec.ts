@@ -52,7 +52,7 @@ test("saved references → human choices → design → selective change → APK
   try {
     await connect(page, api); await openReferences(page, api);
     await expect(page.getByRole("heading", { name: "Choose what goes into your app" })).toBeVisible();
-    await expect(page.getByRole("complementary", { name: "Feature mixer" })).toContainText("Choose a foundation app to continue.");
+    await expect(page.getByRole("complementary", { name: "Feature mixer" })).toContainText("Optional starting point");
     const appOrder = await page.locator(".studio-reference-card h3").allTextContents();
     expect(appOrder.length).toBeGreaterThan(0); expect(appOrder.length).toBeLessThanOrEqual(5);
     expect(api.counts().analysisCalls).toBe(0);
@@ -69,7 +69,7 @@ test("saved references → human choices → design → selective change → APK
     await page.getByPlaceholder("Describe a feature you’d like to add").fill("Pin important notes");
     await page.getByRole("button", { name: "Add", exact: true }).click();
     expect(api.counts().analysisCalls).toBe(0);
-    await expect(page.getByRole("button", { name: "Confirm features and generate design" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Confirm features and generate design" })).toBeEnabled();
     await page.getByRole("radio").first().check();
     await expect(page.getByRole("complementary", { name: "Feature mixer" })).toContainText("Ready:");
     await page.getByRole("button", { name: "Confirm features and generate design" }).click(); await expect(page.getByRole("heading", { name: "A few choices shape your app." })).toBeVisible();
@@ -192,7 +192,7 @@ test("choose exactly one foundation, keep additions, and restore the selection a
   const api = await projectServer({ listedFeatures: true });
   try {
     await connect(page, api); await openReferences(page, api);
-    const confirm = page.getByRole("button", { name: "Confirm features and generate design" }); await expect(confirm).toBeDisabled();
+    const confirm = page.getByRole("button", { name: "Confirm features and generate design" }); await expect(confirm).toBeEnabled();
     const radios = page.getByRole("radio"); await expect(radios).toHaveCount(5);
     await radios.nth(0).check(); await radios.nth(2).check(); await expect(radios.nth(0)).not.toBeChecked(); await expect(radios.nth(2)).toBeChecked();
     const names = await page.locator(".studio-market-app h3").allTextContents();

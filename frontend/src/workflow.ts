@@ -1,9 +1,32 @@
+import { REFERENCE_DOMAIN } from "../../shared/market";
+import { listedFeatureChoices } from "./market";
 import { selectedApps } from "./state";
 import type { Draft } from "./state";
 import { intentBrief } from "./intent";
 export type { Project, Job, UserDocument } from "../../shared/contracts";
 
 export function handoffBody(draft: Draft) {
+  if (draft.referenceListings) {
+    const apps = draft.referenceListings.flatMap(listing => listing.apps);
+    const references = apps.map(app => ({
+      appId: app.appId,
+      features: listedFeatureChoices(app).filter(feature => draft.selected[app.appId]?.includes(feature.id)).map(({ id, name, description }) => ({ id, name, description })),
+    }));
+    const base = apps.find(app => app.appId === draft.baseAppId);
+    const chosen = [...references.flatMap(app => app.features), ...(draft.customFeatures || [])];
+    const fallback = [
+      base ? `Use the main workflow described in the selected ${base.title} listing as a starting point.` : "",
+      chosen.length ? `Build an Android app with these chosen features: ${[...new Set(chosen.map(feature => feature.name))].join(", ")}.` : "",
+    ].filter(Boolean).join(" ");
+    const input = draft.idea?.trim() || fallback;
+    if (!input || !draft.name.trim()) throw new Error("Describe your app or choose reference features first.");
+    return {
+      ...(base ? { baseAppId: base.appId } : {}),
+      brief: { input, name: draft.name.trim(), audience: draft.audience, purpose: input.slice(0, 600), goal: draft.goal, style: draft.style, domains: apps.length ? [REFERENCE_DOMAIN] : [] },
+      scanIds: draft.referenceListings.map(listing => listing.scanId!),
+      references,
+    };
+  }
   const apps = selectedApps(draft);
   if (!draft.name.trim()) throw new Error("Give your app a name first.");
   if (!apps.length || apps.length > 5) throw new Error("Choose one to five reference apps for this build.");

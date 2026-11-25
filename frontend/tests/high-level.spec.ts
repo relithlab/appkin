@@ -132,7 +132,7 @@ test("reference analysis runs during outline editing and approval reuses its sav
     const repeated = await call<Project>(api, `/api/projects/${project.id}/reference-preparation`, {});
     expect(repeated.referencePreparationId).toBe(preparationId); expect(repeated.version).toBe(project.version);
     await page.route("**/api/**", async route => { const request = route.request(), url = new URL(request.url()); const response = await page.request.fetch(api.address + url.pathname + url.search, { method: request.method(), headers: { "Content-Type": "application/json", Origin: api.address }, data: request.postData() || undefined }); await route.fulfill({ response }); });
-    await page.goto(`/?project=${project.id}`); await expect(page.getByText("Preparing references in the background", { exact: true })).toBeVisible();
+    await page.goto(`/?project=${project.id}`); await expect(page.getByLabel("High-level design")).toBeVisible();
     await expect(page.getByRole("button", { name: "Approve design and build app" })).toBeEnabled();
 
     const changed = structuredClone(document); changed.features[0].summary = "Capture notes with one tap.";
