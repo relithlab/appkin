@@ -12,7 +12,7 @@ import type { ApiPlugin } from "../../backend/src/http";
 const Feature = z.object({ id: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,239}$/), name: z.string().trim().min(1).max(120), description: z.string().max(1000) }).strict();
 export const Handoff = z.object({ requestKey: z.string().uuid(), projectId: z.string().regex(/^project-[a-f\d-]{36}$/).optional(), expectedVersion: z.number().int().positive().optional(), baseAppId: z.string().min(1).max(240).optional(), featureMode: z.literal("automatic").optional(), brief: BriefInput, scanIds: z.array(z.string().regex(/^scan-[a-f\d]{64}$/)).max(5), references: z.array(z.object({ appId: z.string().regex(/^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/), features: z.array(Feature).max(6) }).strict()).max(5), customFeatures: z.array(Feature).max(20).optional() }).strict().refine(input => {
   const ids = [...input.references.flatMap(app => app.features.map(f => f.id)), ...(input.customFeatures || []).map(f => f.id)];
-  return (!input.featureMode || (!input.baseAppId && !ids.length)) && Boolean(input.scanIds.length) === Boolean(input.references.length) && new Set(input.scanIds).size === input.scanIds.length && ids.length <= 20 && new Set(ids).size === ids.length && Boolean(input.projectId) === (input.expectedVersion !== undefined);
+  return (!input.featureMode || (!input.baseAppId && !ids.length && input.references.length <= 3)) && Boolean(input.scanIds.length) === Boolean(input.references.length) && new Set(input.scanIds).size === input.scanIds.length && ids.length <= 20 && new Set(ids).size === ids.length && Boolean(input.projectId) === (input.expectedVersion !== undefined);
 }, "Choose up to 20 distinct features.").refine(input => (!input.baseAppId || input.references.some(app => app.appId === input.baseAppId)), "Choose a base from your reference apps and features for each enhancement app.");
 
 // Imported listings come from immutable server snapshots. Completed summaries
@@ -38,9 +38,16 @@ export async function importSelection(service: ProjectService, signals: SignalsS
     const project = input.projectId ? await service.get(input.projectId) : await service.create({ requestKey: input.requestKey, brief: input.brief });
     const references: typeof project.references = {};
     for (const scan of scans) {
-      const combined = new Map((references[scan.domain]?.apps || []).map(app => [app.appId, app]));
-      for (const app of scan.apps) if (input.references.some(r => r.appId === app.appId)) combined.set(app.appId, app);
-      if (combined.size) references[scan.domain] = await service.options.signals.record({ ...scan, apps: [...combined.values()] });
+      const selected = scan.apps.filter(app => input.references.some(reference => reference.appId === app.appId));
+      if (!selected.length) continue;
+      const previous = references[scan.domain];
+      const combined = new Map([...(previous?.apps || []), ...selected].map(app => [app.appId, app]));
+      const extraMatches = input.featureMode === "automatic"
+        ? [...(previous?.additionalApps || []), ...(scan.additionalApps || [])]
+        : [];
+      const additionalApps = [...new Map(extraMatches.map(app => [app.appId, app])).values()]
+        .filter(app => !combined.has(app.appId)).slice(0, 5);
+      references[scan.domain] = await service.options.signals.record({ ...scan, apps: [...combined.values()], additionalApps });
     }
     await service.mutate(project.id, async p => {
       if (p.activeJobId) throw new WorkbenchError("busy", "Wait for the current task before changing its reference apps.", 409);

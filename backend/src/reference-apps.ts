@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z, WorkbenchError } from "../../pipeline/dist/src/integration.js";
 import { REFERENCE_DOMAIN, packageId } from "../../shared/market";
-import type { MarketApp, MarketResult } from "../../shared/market";
+import type { MarketApp, MarketResult, ReferenceMatch } from "../../shared/market";
 import { claudeOptionsFromEnv, createFeatureService } from "./adapters/claude";
 import path from "node:path";
 import type { SignalsStore } from "./adapters/signals";
@@ -46,13 +46,15 @@ export function referenceAppsApi(env: Record<string, string | undefined>, fronte
       throw new WorkbenchError("listing_unavailable", "Google Play did not respond. Try again or continue with your description.", 502);
     }
   }
-  async function saveReference(appId: string, signal: AbortSignal, recommendationReason?: string) {
+  async function loadReference(appId: string, signal: AbortSignal, recommendationReason?: string) {
     const listing = Listing.nullable().parse(await readListing("listing", appId, signal));
     if (!listing || listing.appId !== appId) throw new WorkbenchError("listing_not_found", "That Google Play listing is unavailable.", 404);
     const { features: summaries } = await features.extract(REFERENCE_DOMAIN, { app_id: appId, title: listing.title, summary: listing.summary, description: listing.description }, false, signal);
-    const generatedAt = summaries[appId].generatedAt;
     const app: MarketApp = { ...listing, recommendationReason, provenance: "user_listing", rank: 1, score: 0, storeCategory: REFERENCE_DOMAIN, genreId: null, rating: null, ratings: 0, installs: 0, offersIap: false, containsAds: false, price: 0, currency: null, components: {}, recentReviews: 0, storeUrl: `https://play.google.com/store/apps/details?id=${encodeURIComponent(appId)}`, listedFeatures: summaries[appId] };
-    const record: MarketResult = { domain: REFERENCE_DOMAIN, category: REFERENCE_DOMAIN, genreId: null, queries: [], country: "us", language: "en", status: "complete", generatedAt, apps: [app], warnings: [], candidates: 1, ranked: 0, failedRequests: 0, windowDays: 0 };
+    return app;
+  }
+  async function saveReferences(apps: MarketApp[], additionalApps: ReferenceMatch[] = []) {
+    const record: MarketResult = { domain: REFERENCE_DOMAIN, category: REFERENCE_DOMAIN, genreId: null, queries: [], country: "us", language: "en", status: "complete", generatedAt: new Date().toISOString(), apps, additionalApps, warnings: [], candidates: apps.length + additionalApps.length, ranked: 0, failedRequests: 0, windowDays: 0 };
     return signals.record(record);
   }
   const install: ApiPlugin["configureServer"] = server => { server.middlewares.use(async (req, res, next) => {
@@ -67,13 +69,18 @@ export function referenceAppsApi(env: Record<string, string | undefined>, fronte
         const { idea } = Idea.parse(await readBody(req));
         const { name, picks } = await researchReferences(idea, path.join(frontendDir, ".meld-cache"), async query =>
           z.array(ResearchCandidate).max(8).parse(await readListing("search", query, controller.signal)), controller.signal);
-        const results = await Promise.allSettled(picks.map(async pick => ({ ...pick, reference: await saveReference(pick.appId, controller.signal, pick.reason) })));
+        const results = await Promise.allSettled(picks.slice(0, 3).map(pick => loadReference(pick.appId, controller.signal, pick.reason)));
         controller.signal.throwIfAborted();
         if (results.length && results.every(result => result.status === "rejected")) {
           const failure = results[0];
           if (failure.status === "rejected") throw failure.reason;
         }
-        return send(res, 200, { name, references: results.flatMap(result => result.status === "fulfilled" ? [result.value] : []) });
+        const apps = results.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
+        const usedIds = new Set(apps.map(app => app.appId));
+        const additionalApps = picks.filter(pick => !usedIds.has(pick.appId)).slice(0, 5)
+          .map(({ appId, title, developer, summary, iconUrl }) => ({ appId, title, developer, summary, iconUrl }));
+        const references = apps.length ? [{ reference: await saveReferences(apps, additionalApps) }] : [];
+        return send(res, 200, { name, references });
       }
       if (req.url === "/api/reference-apps/lookup") {
         const input = referenceInput(Query.parse(await readBody(req)).query);
@@ -83,7 +90,7 @@ export function referenceAppsApi(env: Record<string, string | undefined>, fronte
       }
       if (req.url !== "/api/reference-apps/add") throw new WorkbenchError("not_found", "Endpoint not found.", 404);
       const { appId } = Selection.parse(await readBody(req));
-      send(res, 200, { reference: await saveReference(appId, controller.signal) });
+      send(res, 200, { reference: await saveReferences([await loadReference(appId, controller.signal)]) });
     } catch (error) {
       const e = error as WorkbenchError;
       if (!controller.signal.aborted) send(res, error instanceof z.ZodError ? 400 : e.status || 502, { error: { code: e.code || "reference_failed", message: error instanceof z.ZodError ? "Check your idea or Google Play link and try again." : e.status ? e.message : "Appkin could not load that reference. Try again or continue with your description." } });

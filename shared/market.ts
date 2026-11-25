@@ -42,6 +42,13 @@ export type ListedFeatures = {
   template: string;
   generatedAt: string;
 };
+export type ReferenceMatch = {
+  appId: string;
+  title: string;
+  developer: string;
+  summary: string;
+  iconUrl?: string;
+};
 export type MarketStatus = "complete" | "partial" | "insufficient_results";
 export type MarketResult = {
   scanId?: string;
@@ -54,6 +61,7 @@ export type MarketResult = {
   status: MarketStatus;
   generatedAt: string;
   apps: MarketApp[];
+  additionalApps?: ReferenceMatch[];
   warnings: string[];
   candidates: number;
   ranked: number;
@@ -173,6 +181,23 @@ function marketApp(v: unknown): MarketApp {
 }
 
 // Validates a normalized result, both from the local API and from saved workspaces.
+export function parseAdditionalReferences(value: unknown, exclude: ReadonlySet<string>): ReferenceMatch[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set(exclude);
+  const matches: ReferenceMatch[] = [];
+  for (const entry of value.slice(0, 5)) {
+    if (!isRecord(entry)) continue;
+    const appId = text(entry.appId, 160);
+    const title = plainLine(entry.title, 120);
+    const developer = plainLine(entry.developer, 120);
+    if (!packageId.test(appId) || seen.has(appId) || !title || !developer) continue;
+    seen.add(appId);
+    const icon = imageUrl(entry.iconUrl);
+    matches.push({ appId, title, developer, summary: plainLine(entry.summary, 450), ...(icon ? { iconUrl: icon } : {}) });
+  }
+  return matches;
+}
+
 export function parseMarketResult(v: unknown): MarketResult {
   if (!isRecord(v) || !Array.isArray(v.apps) || v.apps.length > 240)
     throw new Error("Invalid market result");
@@ -187,6 +212,7 @@ export function parseMarketResult(v: unknown): MarketResult {
     seen.add(a.appId);
     return fresh;
   });
+  const additionalApps = parseAdditionalReferences(v.additionalApps, seen);
   return {
     domain,
     ...(typeof v.scanId === "string" && /^scan-[a-f\d]{64}$/.test(v.scanId) ? { scanId: v.scanId } : {}),
@@ -200,6 +226,7 @@ export function parseMarketResult(v: unknown): MarketResult {
     status,
     generatedAt,
     apps,
+    ...(additionalApps.length ? { additionalApps } : {}),
     warnings: Array.isArray(v.warnings)
       ? v.warnings.map((w) => text(w, 300)).filter(Boolean).slice(0, 6)
       : [],

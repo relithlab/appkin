@@ -35,7 +35,7 @@ An upcoming capital call prompts Alex to build an app that brings his holdings, 
 ## How Community works
 
 1. **Describe your idea.** Start with what you want to get done, in your own words.
-2. **Research and draft.** Appkin finds relevant Android apps, then uses their listings to draft a design around your idea.
+2. **Research and draft.** Appkin finds relevant Android apps and uses up to three as references for your design. You can explore other matches under **More references**.
 3. **Review the design.** Read through the screens and workflows, make changes, and approve the plan when it fits.
 4. **Build, try, and refine.** Download the APK and try it on Android. Describe what you want to change and rebuild the same project.
 

@@ -52,3 +52,30 @@ test("a failed repair never presents an older download as the current build and 
     expect(after.featurePreferences).toEqual(project.featurePreferences);
   } finally { await page.unrouteAll({ behavior: "wait" }).catch(() => undefined); await server.close(); }
 });
+
+test("automatic design shows the shortlist and keeps other matches available after reload", async ({ page }) => {
+  const server = await integrated();
+  try {
+    const original = server.draft.referenceListings[0];
+    const app = original.apps[0];
+    const apps = [app, { ...app, title: "Recipe Book", appId: "com.example.recipes" }, { ...app, title: "Pickup Planner", appId: "com.example.pickups" }];
+    const extra = { appId: "com.example.calendar", title: "Order Calendar", developer: "Example", summary: "See orders by pickup date." };
+    const scan = await server.signals.record({ ...original, apps, additionalApps: [extra] });
+    const input = Handoff.parse({ ...handoffBody({ ...server.draft, referenceListings: [scan], featureMode: "automatic" }), requestKey: randomUUID() });
+    expect(input.references.map(reference => reference.appId)).toEqual(apps.map(reference => reference.appId));
+    const project = await importSelection(server.service, server.signals, input);
+    const saved = project.references["Reference apps"];
+    expect(saved.apps.map(reference => reference.appId)).toEqual(apps.map(reference => reference.appId));
+    expect(saved.additionalApps).toEqual([extra]);
+    await connect(page, server);
+    await page.goto(`/?project=${project.id}`);
+    await expect(page.getByText("Used in your design", { exact: true })).toBeVisible();
+    await expect(page.getByRole("article", { name: /Reference app:/ })).toHaveCount(3);
+    await expect(page.getByRole("link", { name: "Explore the full version" })).toHaveAttribute("href", "https://recast.relithlab.com/");
+    await page.reload();
+    const more = page.getByRole("region", { name: "More references" });
+    await more.getByText(extra.title).click();
+    await expect(more.getByText(extra.summary)).toBeVisible();
+    await expect(more.getByRole("link", { name: "View on Google Play" })).toHaveAttribute("href", `https://play.google.com/store/apps/details?id=${extra.appId}`);
+  } finally { await page.unrouteAll({ behavior: "wait" }).catch(() => undefined); await server.close(); }
+});

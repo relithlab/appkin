@@ -61,6 +61,7 @@ test("Community production routes omit the hosted discovery and APK preparation 
 test("recommendations prioritize an exact app and deduplicate listings", () => {
   const bakesy = { appId: "app.bakesy.release", title: "Bakesy: Home Bakery Biz App", developer: "Bakesy", summary: "Manage bakery orders" };
   const other = { appId: "app.other", title: "Bakery order log", developer: "Local", summary: "Bakery orders" };
+  const matching = ["Pickup", "Cake", "Home"].map((name, index) => ({ appId: `app.bakery_${index}`, title: `${name} Bakery`, developer: "Local", summary: "Track bakery orders" }));
   const unrelated = { appId: "app.music", title: "Music", developer: "Local", summary: "Listen to music" };
-  expect(rankReferences([{ query: "bakery orders", apps: [other, bakesy, unrelated] }, { query: "Bakesy", apps: [bakesy] }]).map(app => app.appId)).toEqual([bakesy.appId, other.appId]);
+  expect(rankReferences([{ query: "bakery orders", apps: [other, bakesy, ...matching, unrelated] }, { query: "Bakesy", apps: [bakesy] }]).map(app => app.appId)).toEqual([bakesy.appId, other.appId, ...matching.map(app => app.appId)]);
 });

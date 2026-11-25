@@ -1,3 +1,5 @@
+import { parseAdditionalReferences } from "../../shared/market";
+import type { ReferenceMatch } from "../../shared/market";
 import { featureFitsScope } from "./feasibility";
 import { domains } from "./data";
 import type { Feature, ReferenceApp } from "./data";
@@ -55,6 +57,7 @@ export type MarketResult = {
   status: MarketStatus;
   generatedAt: string;
   apps: MarketApp[];
+  additionalApps?: ReferenceMatch[];
   warnings: string[];
   candidates: number;
   ranked: number;
@@ -187,6 +190,7 @@ export function parseMarketResult(v: unknown): MarketResult {
     seen.add(a.appId);
     return fresh;
   });
+  const additionalApps = parseAdditionalReferences(v.additionalApps, seen);
   return {
     ...(typeof v.scanId === "string" && /^scan-[a-f\d]{64}$/.test(v.scanId) ? { scanId: v.scanId } : {}),
     domain,
@@ -200,6 +204,7 @@ export function parseMarketResult(v: unknown): MarketResult {
     status,
     generatedAt,
     apps,
+    ...(additionalApps.length ? { additionalApps } : {}),
     warnings: Array.isArray(v.warnings)
       ? v.warnings.map((w) => text(w, 300)).filter(Boolean).slice(0, 6)
       : [],

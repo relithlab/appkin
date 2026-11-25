@@ -84,6 +84,7 @@ def search(provider, query):
             continue
         matches[package] = {
             **identity({**row, "appId": package}),
+            "iconUrl": row.get("icon") or row.get("iconUrl") or "",
             "summary": (row.get("summary") or row.get("description") or "")[:450],
         }
         if len(matches) == 8:

@@ -44,6 +44,8 @@ export default function ProjectWorkspace() {
   const pollingJobId = project?.activeJobId || (job?.projectId === project?.id && (["queued", "running"].includes(job?.status || "") || awaitingAutoBuild) ? job?.id : null);
   const catalog = project ? buildCatalog(project.brief.domains, project.references) : [];
   const referenceApps = catalog.filter(app => app.market && !app.market.retained);
+  const automaticReferences = project?.featurePreferences.featureMode === "automatic";
+  const additionalReferences = Object.values(project?.references || {}).flatMap(scan => scan.additionalApps || []);
 
   const outline = project?.needsResearch ? undefined : project?.highLevelDesign;
   const design = project?.needsDesign ? undefined : project?.design, decision = project?.pendingDecision;
@@ -149,9 +151,9 @@ export default function ProjectWorkspace() {
             {job?.progress && <PipelineStatus progress={job.progress} />}
 
             {project.needsResearch && !busy && <div className="studio-card"><h2>Finish describing your app.</h2><p>Start with a description and Appkin can find references for your design.</p><button className="studio-button primary" onClick={() => navigate("describe")}>Edit your idea <Icon name="ArrowRight" size={16} /></button></div>}
-            {referenceApps.length > 0 && <details className="studio-card studio-details">
-              <summary>Reference apps found for this project</summary>
-              <ReferenceApps apps={referenceApps} />
+            {referenceApps.length > 0 && <details className="studio-card studio-details" open={automaticReferences || undefined}>
+              <summary>{automaticReferences ? "Used in your design" : "Reference apps found for this project"}</summary>
+              <ReferenceApps apps={referenceApps} additionalApps={additionalReferences} automatic={automaticReferences} />
             </details>}
             {!project.needsResearch && project.needsDesign && !outline && !project.activeJobId && job?.status !== "failed" && <button className="studio-button primary" disabled={busy} onClick={() => void generate()}>Generate design</button>}
             {outline && <HighLevelReview project={project} busy={busy} previewPending={previewPending} visual={accountSelection?.provider === "codex_cli" ? <VisualIdea key={project.id} project={project} onPendingChange={setPreviewPending} disabled={busy || Boolean(decision)} confirm={async visualDesign => { if (projectId.current !== project.id) return; const saved = await api<Project>(projectUrl(project.id), { expectedVersion: project.version, visualDesign }, "PATCH"); if (projectId.current === saved.id) { setProject(saved); setJob(null); } }} /> : undefined} save={document => { void perform(async () => { setProject(await api<Project>(`${projectUrl(project.id)}/high-level`, { expectedVersion: project.version, baseRevision: outline.revision, document }, "PATCH")); }); }} request={text => { void perform(() => startJob(`${projectUrl(project.id)}/changes`, { ...action(project), baseRevision: outline.revision, text, edits: [] })); }} confirm={() => { void confirm(); }} dismiss={() => { if (decision) void perform(async () => { setProject(await api<Project>(`${projectUrl(project.id)}/decisions/${decision.id}/dismiss`, { expectedVersion: project.version })); }); }} approve={() => { void perform(() => startJob(`${projectUrl(project.id)}/approve-outline`, { ...action(project), revision: outline.revision })); }} />}

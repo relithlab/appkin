@@ -7,7 +7,7 @@ import { modelJson } from "./model";
 const Package = z.string().max(160).regex(packageId);
 export const ResearchCandidate = z.object({
   appId: Package, title: z.string().trim().min(1).max(120), developer: z.string().trim().min(1).max(120),
-  summary: z.string().max(450),
+  summary: z.string().max(450), iconUrl: z.string().max(2000).optional(),
 });
 type Candidate = z.infer<typeof ResearchCandidate>;
 const Plan = z.object({
@@ -18,7 +18,7 @@ type SearchResults = { query: string; apps: Candidate[] };
 const words = (value: string) => value.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 
 export function rankReferences(results: SearchResults[]) {
-  const scores = new Map<string, { appId: string; query: string; score: number }>();
+  const scores = new Map<string, { app: Candidate; query: string; score: number }>();
   for (const { query, apps } of results) {
     const terms = [...new Set(words(query).filter(word => word.length > 1))];
     const normalizedQuery = terms.join(" ");
@@ -27,15 +27,15 @@ export function rankReferences(results: SearchResults[]) {
       const normalizedTitle = title.join(" ");
       const searchable = new Set([...title, ...words(app.summary)]);
       const matched = terms.filter(term => searchable.has(term)).length;
-      if (!matched) continue;
+      if (!matched || matched * 2 < terms.length) continue;
       const nameMatch = normalizedTitle === normalizedQuery || normalizedTitle.startsWith(normalizedQuery + " ");
       const score = (nameMatch ? 12 : 0) + 5 * matched / terms.length + 1 / (position + 1);
       const previous = scores.get(app.appId);
-      if (!previous || score > previous.score) scores.set(app.appId, { appId: app.appId, query, score });
+      if (!previous || score > previous.score) scores.set(app.appId, { app, query, score });
     }
   }
-  return [...scores.values()].sort((a, b) => b.score - a.score).slice(0, 2)
-    .map(({ appId, query }) => ({ appId, reason: `Matched the Google Play search for “${query}”.` }));
+  return [...scores.values()].sort((a, b) => b.score - a.score).slice(0, 8)
+    .map(({ app, query }) => ({ ...app, reason: `Matched the Google Play search for “${query}”.` }));
 }
 
 export async function researchReferences(idea: string, directory: string, search: (query: string) => Promise<Candidate[]>, signal: AbortSignal) {
