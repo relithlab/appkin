@@ -11,6 +11,7 @@ services:
       - account:/root/.codex
       - gradle:/root/.gradle
       - android:/opt/android-sdk
+      - android-user:/root/.android
     init: true
     restart: unless-stopped
     healthcheck:
@@ -25,3 +26,4 @@ volumes:
   account:
   gradle:
   android:
+  android-user:
