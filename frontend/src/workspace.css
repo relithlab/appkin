@@ -213,3 +213,7 @@
   .studio-reference-shortlist .studio-text-button { grid-column: 1 / -1; }
   .studio-reference-shortlist .studio-reference-description { min-height: 0; }
 }
+
+.studio-working-phrase { animation: studio-working-fade .5s ease-out; }
+@keyframes studio-working-fade { from { opacity: .2; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .studio-working-phrase { animation: none; } }

@@ -39,7 +39,29 @@ An upcoming capital call prompts Alex to build an app that brings his holdings, 
 3. **Review the design.** Read through the screens and workflows, make changes, and approve the plan when it fits.
 4. **Build, try, and refine.** Download the APK and try it on Android. Describe what you want to change and rebuild the same project.
 
-## Quick start
+## Quick start with Docker
+
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), then clone and start Appkin.
+
+```bash
+git clone https://github.com/relithlab/appkin-community.git
+cd appkin-community
+docker compose build
+docker compose run --rm appkin setup
+docker compose up -d
+```
+
+During setup, review and accept the Android SDK licenses. Appkin installs the Android tools and saves them for future builds.
+
+Open [localhost:4174](http://localhost:4174), sign in with OpenAI, and describe your app. Approve the design to build and download your APK. Projects, account sign-in, and build caches persist between restarts.
+
+Docker includes Node.js 24, Python, JDK 17, Android SDK 35, and build tools 35.0.0. The image uses Linux AMD64, including on Apple Silicon through Docker's emulation.
+
+To stop Appkin, run `docker compose down`. Start it again with `docker compose up -d`.
+
+### Run directly on your computer
+
+
 
 Run Appkin on a machine with **Node.js 24**, **Python 3.10+**, **JDK 17+**, and **Android SDK 35**. Install Android platform tools and build tools **35.0.0**, accept the SDK licenses, and set `JAVA_HOME` and `MELD_ANDROID_SDK` to your local installations.
 

@@ -19,8 +19,9 @@ test("a failed outline keeps imported selections and retries after reload", asyn
     const project = await importSelection(server.service, server.signals, Handoff.parse({ ...handoffBody(server.draft), requestKey: randomUUID() }));
     await server.service.design(project.id, { requestKey: randomUUID(), expectedVersion: project.version }); await server.service.idle();
     await connect(page, server); await page.goto(`/?project=${project.id}`);
-    await expect(page.getByRole("alert")).toContainText("Temporary outline failure");
-    await page.reload(); await page.getByRole("button", { name: "Retry outline", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
+    await expect(page.getByText("Temporary outline failure")).toHaveCount(0);
+    await page.reload(); await page.getByRole("button", { name: "Try again", exact: true }).click();
     await expect(page.getByLabel("High-level design", { exact: true })).toBeVisible();
     expect(server.received).toHaveLength(2); expect(server.received[1].featurePreferences).toEqual(project.featurePreferences);
   } finally { await page.unrouteAll({ behavior: "wait" }).catch(() => undefined); await server.close(); }

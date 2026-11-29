@@ -1,0 +1,13 @@
+.git
+**/node_modules
+**/.meld-cache
+**/dist
+**/.env*
+**/.venv
+**/test-results
+**/playwright-report
+**/*.apk
+**/*.mp4
+**/*.gif
+**/*.webp
+*.log

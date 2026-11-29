@@ -1,0 +1,27 @@
+services:
+  appkin:
+    build: .
+    platform: linux/amd64
+    ports:
+      - "127.0.0.1:4174:4173"
+      - "127.0.0.1:1455:1455"
+    volumes:
+      - projects:/app/frontend/.meld-cache
+      - pipeline:/app/pipeline/.meld-cache
+      - account:/root/.codex
+      - gradle:/root/.gradle
+      - android:/opt/android-sdk
+    init: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+volumes:
+  projects:
+  pipeline:
+  account:
+  gradle:
+  android:
