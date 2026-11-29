@@ -217,3 +217,5 @@
 .studio-working-phrase { animation: studio-working-fade .5s ease-out; }
 @keyframes studio-working-fade { from { opacity: .2; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .studio-working-phrase { animation: none; } }
+
+.studio-retry { margin: 20px 0; padding: 12px 16px; border: 1px solid #e5e1da; border-radius: 12px; background: #faf9f6; }
