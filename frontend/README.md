@@ -1,4 +1,4 @@
-# Appkin Community workspace
+# Appkin workspace
 
 Describe the Android app you want. Appkin researches relevant Google Play listings and turns your idea into an editable design, then builds an APK on this machine.
 

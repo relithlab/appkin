@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "new-app-agent"
 version = "0.1.0"
-description = "Google Play reference lookup for Appkin Community"
+description = "Google Play reference lookup for Appkin"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

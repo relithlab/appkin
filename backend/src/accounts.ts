@@ -127,8 +127,8 @@ export function localAccountRequest(request: IncomingMessage) {
   const host = new URL(`http://${request.headers.host || "invalid"}`).hostname;
   const loopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(request.socket.remoteAddress || "");
   if (!loopback || !["localhost", "127.0.0.1", "[::1]"].includes(host)) throw new WorkbenchError("local_only", "Account connections are available only on this computer. Use localhost to connect.", 403);
-  if (request.headers.origin && request.headers.origin !== `http://${request.headers.host}`) throw new WorkbenchError("origin_denied", "Connect your account from Appkin Community’s own browser address.", 403);
-  if (request.headers["sec-fetch-site"] === "cross-site") throw new WorkbenchError("origin_denied", "Use Appkin Community’s own browser address.", 403);
+  if (request.headers.origin && request.headers.origin !== `http://${request.headers.host}`) throw new WorkbenchError("origin_denied", "Connect your account from Appkin’s own browser address.", 403);
+  if (request.headers["sec-fetch-site"] === "cross-site") throw new WorkbenchError("origin_denied", "Use Appkin’s own browser address.", 403);
 }
 export function accountApi(service: AccountService): ApiPlugin {
   const middleware: import("./http").Middleware = async (request, response, next) => {

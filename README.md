@@ -1,14 +1,16 @@
 <p align="center"><img src="docs/demos/appkin-logo.svg" width="76" height="76" alt="" /></p>
 
-<h1 align="center">Appkin Community</h1>
+<h1 align="center">Appkin</h1>
 
-<p align="center"><strong>No coding or prompt-writing experience needed.</strong></p>
+<p align="center"><strong>From napkin to app.</strong></p>
 
-<p align="center">Describe what you need in your own words. Appkin finds relevant examples, drafts a design you can review, and helps you keep improving the same app after you try it.</p>
+<p align="center">No coding or prompt-writing experience needed.</p>
+
+<p align="center">Jot down your idea, even on a dinner napkin. Appkin helps you shape it into a design, builds your app, and keeps improving it with you.</p>
 
 <p align="center">
   <a href="#watch-the-demos">Watch the demos</a> ·
-  <a href="#quick-start">Get started with Community</a> ·
+  <a href="#quick-start">Get started with Appkin</a> ·
   <a href="https://recast.relithlab.com/">Try the full version</a>
 </p>
 
@@ -32,7 +34,7 @@ An upcoming capital call prompts Alex to build an app that brings his holdings, 
 
 [Watch Aster Invest · 1:38](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
 
-## How Community works
+## How Appkin works
 
 1. **Describe your idea.** Start with what you want to get done, in your own words.
 2. **Research and draft.** Appkin finds relevant Android apps and uses up to three as references for your design. You can explore other matches under **More references**.
@@ -96,7 +98,7 @@ Install a downloaded APK on a connected Android device with `adb install -r app.
 
 ## License
 
-Appkin Community is built by Relith Lab and released under the [Apache License 2.0](LICENSE). Third-party notices are included with their respective components.
+Appkin is built by Relith Lab and released under the [Apache License 2.0](LICENSE). Third-party notices are included with their respective components.
 
 ## Try the full Appkin experience
 

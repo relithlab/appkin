@@ -127,7 +127,7 @@ test("login page offers only GPT models, recommends Sol Medium and reopens model
   await expect(page.getByText("Recommended for a balance of performance and cost.")).toBeVisible();
   await expect(page.getByLabel("Model", { exact: true })).toHaveValue("gpt-6.1-sol");
   await expect(page.getByLabel("Reasoning", { exact: true })).toHaveValue("medium");
-  await page.getByRole("button", { name: "Continue to Appkin Community" }).click();
+  await page.getByRole("button", { name: "Continue to Appkin" }).click();
   await expect(page.getByRole("heading", { name: /What would you love/ })).toBeVisible();
   expect(selection).toEqual(recommendedModel);
   await page.getByRole("button", { name: "Account and model settings" }).click();
@@ -176,5 +176,5 @@ test("OpenAI sign-in opens the browser authorization and continues after Codex c
   await expect(page.getByText("Enter this code", { exact: false })).toHaveCount(0);
   status.login = { id: "login", provider: "codex_cli", status: "succeeded" };
   status.connections.codex_cli.loggedIn = true;
-  await expect(page.getByRole("button", { name: "Continue to Appkin Community" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Continue to Appkin" })).toBeEnabled();
 });

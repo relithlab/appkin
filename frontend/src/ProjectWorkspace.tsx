@@ -170,7 +170,7 @@ export default function ProjectWorkspace() {
             {!busy && delivered?.status === "succeeded" && job?.type === "build" && job.status === "failed" && design && <button className="studio-button secondary" onClick={() => { void perform(() => startJob(`${projectUrl(project.id)}/builds`, { ...action(project), revision: design.revision })); }}>Build another version</button>}
           </section>}
         </>}
-        <footer className="studio-footer"><Brand /><p>Good ideas. Your choices. One useful app.</p></footer>
+        <footer className="studio-footer"><Brand /><p>From napkin to app.</p></footer>
       </main>
     </div>
   </div>;

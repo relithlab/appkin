@@ -1,4 +1,4 @@
-# Appkin Community backend
+# Appkin backend
 
 The local API saves projects and design revisions, resolves user-selected Google Play listings, and delivers APK builds. Start the website and API together from the repository root with `npm start` after setup and build.
 

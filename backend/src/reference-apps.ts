@@ -63,7 +63,7 @@ export function referenceAppsApi(env: Record<string, string | undefined>, fronte
     const cancel = () => controller.abort();
     res.once("close", cancel);
     try {
-      if (req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) throw new WorkbenchError("origin_denied", "Open Appkin Community from its own browser address.", 403);
+      if (req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) throw new WorkbenchError("origin_denied", "Open Appkin from its own browser address.", 403);
       if (req.method !== "POST") throw new WorkbenchError("not_found", "Endpoint not found.", 404);
       if (req.url === "/api/reference-apps/discover") {
         const { idea } = Idea.parse(await readBody(req));

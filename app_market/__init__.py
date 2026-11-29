@@ -1,1 +1,1 @@
-"""User-selected Google Play listings for Appkin Community."""
+"""User-selected Google Play listings for Appkin."""

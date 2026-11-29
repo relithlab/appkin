@@ -35,6 +35,6 @@ const server = createServer((request, response) => {
   next();
 });
 const port = Number(env.MELD_API_PORT || (production ? 4173 : 3001));
-server.listen(port, env.MELD_HOST || "127.0.0.1", () => console.log(`Appkin Community: http://127.0.0.1:${port}`));
+server.listen(port, env.MELD_HOST || "127.0.0.1", () => console.log(`Appkin: http://127.0.0.1:${port}`));
 server.on("error", error => { console.error(error.message); process.exitCode = 1; });
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => { account.close(); stopOwnedProcesses(); server.close(); setTimeout(() => process.exit(0), 3000).unref(); });
