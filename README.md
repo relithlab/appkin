@@ -39,7 +39,7 @@ An upcoming capital call prompts Alex to build an app that brings his holdings, 
 3. **Review the design.** Read through the screens and workflows, make changes, and approve the plan when it fits.
 4. **Build, try, and refine.** Download the APK and try it on Android. Describe what you want to change and rebuild the same project.
 
-## Quick start with Docker
+## Quick start
 
 Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), then clone and start Appkin.
 
