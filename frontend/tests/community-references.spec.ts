@@ -65,3 +65,15 @@ test("recommendations prioritize an exact app and deduplicate listings", () => {
   const unrelated = { appId: "app.music", title: "Music", developer: "Local", summary: "Listen to music" };
   expect(rankReferences([{ query: "bakery orders", apps: [other, bakesy, ...matching, unrelated] }, { query: "Bakesy", apps: [bakesy] }]).map(app => app.appId)).toEqual([bakesy.appId, other.appId, ...matching.map(app => app.appId)]);
 });
+
+test("Android setup is visible before starting a project", async ({ page }) => {
+  let ready = false;
+  await page.route("**/api/status", route => route.fulfill({ json: { available: true, buildAvailable: ready } }));
+  await page.goto("/");
+  await expect(page.getByText("Set up Android builds", { exact: true })).toBeVisible();
+  await expect(page.getByText("docker compose run --rm appkin setup", { exact: true })).toBeVisible();
+  ready = true;
+  await page.reload();
+  await expect(page.getByText("Ready to build", { exact: true })).toBeVisible();
+  await expect(page.getByText("Set up Android builds", { exact: true })).toHaveCount(0);
+});
