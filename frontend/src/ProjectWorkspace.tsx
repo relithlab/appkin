@@ -145,7 +145,7 @@ export default function ProjectWorkspace() {
           </section>}
           {step === "review" && project && <section><p className="studio-eyebrow">MAKE IT YOURS</p><h1>{outline || design ? "Your app, in plain language." : "Build your app plan."}</h1><p className="studio-lead">{outline || design ? "Review what it will do, adjust the details, then approve the version you want to build." : "Appkin is preparing a design you can review and adjust."}</p>
             {busy && <WorkingIndicator mode="design" />}
-            
+
 
             {project.needsResearch && !busy && <div className="studio-card"><h2>Finish describing your app.</h2><p>Start with a description and Appkin can find references for your design.</p><button className="studio-button primary" onClick={() => navigate("describe")}>Edit your idea <Icon name="ArrowRight" size={16} /></button></div>}
             {referenceApps.length > 0 && <details className={`studio-card studio-details${automaticReferences ? " studio-reference-results" : ""}`} open={automaticReferences || undefined}>

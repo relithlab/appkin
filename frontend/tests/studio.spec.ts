@@ -45,7 +45,7 @@ test("a failed repair never presents an older download as the current build and 
     await expect(page.locator(`a[href="${delivered.artifacts[0].url}"]`)).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Download/ })).toHaveCount(0);
     await page.reload();
-    await page.getByRole("button", { name: "Build your app", exact: true }).click();
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Your Android app is ready.", exact: true })).toBeVisible();
     const after = await server.service.get(project.id);
     expect(after.latestBuild!.id).not.toBe(delivered.id);

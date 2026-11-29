@@ -88,11 +88,11 @@ test("failed detailed generation survives reload and resumes the same pipeline w
     expect(failed.status).toBe("failed"); expect(failed.error?.code).toBe("design_review_failed");
     const pipelineId = (await api.service.storedJob(failed.id)).pipelineJobId;
     await page.route("**/api/**", async route => { const request = route.request(), url = new URL(request.url()); const response = await page.request.fetch(api.address + url.pathname + url.search, { method: request.method(), headers: { "Content-Type": "application/json", Origin: api.address }, data: request.postData() || undefined }); await route.fulfill({ response }); });
-    await page.goto(`/?project=${project.id}`); await expect(page.getByRole("heading", { name: "Your app preparation stopped." })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Design preparation stopped" })).toBeVisible();
-    await page.reload(); await expect(page.getByRole("button", { name: "Continue from saved progress" })).toBeVisible();
+    await page.goto(`/?project=${project.id}`); await expect(page.getByRole("heading", { name: "Bringing your app to life." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Design preparation stopped" })).toHaveCount(0);
+    await page.reload(); await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
     api.service.pipeline.options.runner = runner;
-    await page.getByRole("button", { name: "Continue from saved progress" }).click(); await expect(page.getByRole("heading", { name: "Your Android app is ready." })).toBeVisible();
+    await page.getByRole("button", { name: "Try again" }).click(); await expect(page.getByRole("heading", { name: "Your Android app is ready." })).toBeVisible();
     expect((await api.service.storedJob(failed.id)).status).toBe("failed");
     project = await api.service.get(project.id); expect(project.highLevelDesign!.developerRevision).toBe(project.currentDesignRevision); expect(api.counts().buildCalls).toBe(1);
     const files = await import("node:fs/promises"); const names = await files.readdir(path.join(api.options.directory, "jobs"));

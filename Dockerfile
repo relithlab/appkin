@@ -5,7 +5,7 @@ RUN npm install -g @openai/codex@${CODEX_VERSION}
 ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
     ANDROID_HOME=/opt/android-sdk \
     MELD_ANDROID_SDK=/opt/android-sdk \
-    MELD_HOST=0.0.0.0 \
+    MELD_HOST=127.0.0.1 \
     MELD_API_PORT=4173
 ENV PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:${PATH}
 RUN mkdir -p /opt/android-commandline && curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip -o /tmp/android.zip && unzip -q /tmp/android.zip -d /opt/android-commandline && rm /tmp/android.zip
