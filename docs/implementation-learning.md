@@ -1,6 +1,8 @@
 # Android guidance and implementation references
 
-Recast keeps the chosen base app as the visual and product foundation. Two additional inputs improve the design and coding stages: a compact, reviewed Android UI rules snapshot and small, feature-matched excerpts from pinned open-source implementations.
+[English](implementation-learning.md) · [简体中文](i18n/zh-CN/implementation-learning.md) · [한국어](i18n/ko/implementation-learning.md) · [日本語](i18n/ja/implementation-learning.md) · [Español](i18n/es/implementation-learning.md)
+
+Appkin keeps the chosen base app as the visual and product foundation. Two additional inputs improve the design and coding stages: a compact, reviewed Android UI rules snapshot and small, feature-matched excerpts from pinned open-source implementations.
 
 ## Android UI guidance
 

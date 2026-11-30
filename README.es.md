@@ -85,6 +85,14 @@ La ejecución directa se abre en [localhost:4173](http://localhost:4173).
 - [Conexión de cuenta y selección de modelo](docs/i18n/es/model-accounts.md)
 - [Apps de referencia, diseño y compilación de APK](docs/i18n/es/project-workflow.md)
 
+## Guías técnicas
+
+- [Construir la interfaz del diseño aprobado](docs/i18n/es/concept-fidelity.md)
+- [Editar un diseño de Appkin](docs/i18n/es/design-doc-interaction.md)
+- [Diseño visual con Codex](docs/i18n/es/visual-first-design.md)
+- [Guías de Android y referencias de implementación](docs/i18n/es/implementation-learning.md)
+- [Habilidades de diseño de UI y programación](docs/i18n/es/ui-coding-skills.md)
+
 ## Licencia
 
 Appkin está desarrollado por Relith Lab y se distribuye con la [licencia Apache 2.0](LICENSE). Los avisos de terceros acompañan a sus componentes.
@@ -93,4 +101,4 @@ Appkin está desarrollado por Relith Lab y se distribuye con la [licencia Apache
 
 En la versión completa puedes explorar y comparar apps de referencia, elegir funciones individuales y probar tu app Android en el navegador.
 
-[Prueba la versión completa de Appkin](https://recast.relithlab.com/) con tu código de acceso a la beta.
+[Prueba la versión completa de Appkin](https://recast.relithlab.com/). Inicia sesión con Google o GitHub para crear tu espacio de trabajo.

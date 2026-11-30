@@ -1,5 +1,7 @@
 # Build the UI that was approved
 
+[English](concept-fidelity.md) · [简体中文](i18n/zh-CN/concept-fidelity.md) · [한국어](i18n/ko/concept-fidelity.md) · [日本語](i18n/ja/concept-fidelity.md) · [Español](i18n/es/concept-fidelity.md)
+
 An approved preview is the visual target for the generated app. The build uses it throughout implementation. Functional tests and visual fidelity have separate gates; both must pass before delivery when a concept is approved.
 
 The build does the following:

@@ -1,6 +1,8 @@
 # Editing an Appkin design
 
-Start in the [Community workspace](../README.md#quick-start) with a description or confirmed Google Play listings. The editable high-level design records the app's purpose, selected features, screens, and appearance.
+[English](design-doc-interaction.md) · [简体中文](i18n/zh-CN/design-doc-interaction.md) · [한국어](i18n/ko/design-doc-interaction.md) · [日本語](i18n/ja/design-doc-interaction.md) · [Español](i18n/es/design-doc-interaction.md)
+
+Start in the [Appkin workspace](../README.md#quick-start) with a description or confirmed Google Play listings. The editable high-level design records the app's purpose, selected features, screens, and appearance.
 
 - Edit a field directly, then save a new outline revision.
 - Describe a change to preview the revised outline and approve it when it matches your intent.

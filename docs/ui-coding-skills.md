@@ -1,5 +1,7 @@
 # UI design and coding skills
 
+[English](ui-coding-skills.md) · [简体中文](i18n/zh-CN/ui-coding-skills.md) · [한국어](i18n/ko/ui-coding-skills.md) · [日本語](i18n/ja/ui-coding-skills.md) · [Español](i18n/es/ui-coding-skills.md)
+
 The Base App UI Design skill lives in `pipeline/skills/base-ui-design/SKILL.md`. Only high-level and detailed UI design calls load its instructions when original base screenshots are available. It preserves observed hierarchy, navigation and screen anchors while documenting intentional adaptations. Reference records identify the screenshot source.
 
 Android implementation calls load three reviewed compatibility profiles: edge-to-edge, adaptive and jetpack-compose-performance. They apply to planning, source generation, repair and implementation review. UI design uses the Base App UI Design skill; coding consumes the approved designs and reference images.
@@ -9,7 +11,7 @@ Upstream sources are retained under `backend/skills/upstream`, pinned to android
 The registry verifies every file hash and rejects symlink escapes. Each build pins its manifest in `coding-skills.json`; resuming that build with changed skills fails explicitly. Build reports carry the fingerprint, source revision and toolchain. Rule loading adds no model round trip or network fetch.
 
 
-Initial and repair plans receive bounded semantic validation before source generation. The worker records feedback, allows up to three correction attempts and checkpoints the validated manifest before generating modules.
+Initial and repair plans receive bounded semantic validation before source generation. The worker records feedback, allows up to three review rounds and checkpoints the validated manifest before generating modules.
 
 Configured native acceptance supplies an APK-bound report and up to four verified candidate PNGs alongside base images for implementation review. Source, review, device and visual results retain their stages in the build record.
 

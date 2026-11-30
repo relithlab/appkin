@@ -85,6 +85,14 @@ npm start
 - [账户连接与模型选择](docs/i18n/zh-CN/model-accounts.md)
 - [参考产品、设计与 APK 构建](docs/i18n/zh-CN/project-workflow.md)
 
+## 技术指南
+
+- [构建与确认设计一致的界面](docs/i18n/zh-CN/concept-fidelity.md)
+- [编辑 Appkin 设计](docs/i18n/zh-CN/design-doc-interaction.md)
+- [使用 Codex 进行视觉优先设计](docs/i18n/zh-CN/visual-first-design.md)
+- [Android 界面指南与实现参考](docs/i18n/zh-CN/implementation-learning.md)
+- [界面设计与编码技能](docs/i18n/zh-CN/ui-coding-skills.md)
+
 ## 许可证
 
 Appkin 由 Relith Lab 开发，以 [Apache License 2.0](LICENSE) 发布。第三方声明随对应组件提供。
@@ -93,4 +101,4 @@ Appkin 由 Relith Lab 开发，以 [Apache License 2.0](LICENSE) 发布。第三
 
 在完整版中深入探索参考产品、比较 App、逐项选择要采用的功能，并在浏览器中试用生成的 Android App。
 
-使用 beta 访问码[体验完整版 Appkin](https://recast.relithlab.com/)。
+[体验完整版 Appkin](https://recast.relithlab.com/)，使用 Google 或 GitHub 登录，创建自己的工作区。

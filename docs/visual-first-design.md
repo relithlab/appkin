@@ -1,6 +1,8 @@
 # Visual-first design with Codex
 
-The homepage keeps the original clarification flow and reference-app selection. In stage two, Review and customize, the original editable text design remains the main column. A separate PREVIEW YOUR DESIGN sidebar on the right shows a static image, generation progress and elapsed time. On narrow screens it moves below the text.
+[English](visual-first-design.md) · [简体中文](i18n/zh-CN/visual-first-design.md) · [한국어](i18n/ko/visual-first-design.md) · [日本語](i18n/ja/visual-first-design.md) · [Español](i18n/es/visual-first-design.md)
+
+The homepage turns a description into recommended reference apps. In stage two, Review and customize, the original editable text design remains the main column. A separate PREVIEW YOUR DESIGN sidebar on the right shows a static image, generation progress and elapsed time. On narrow screens it moves below the text.
 
 A preview is generated automatically when the saved high-level design is first shown. Saving text edits or applying a change proposal automatically generates another image. The previous image stays visible during generation, and text editing remains available. Preview requests are serialized: if the text changes during generation, the latest saved revision is rendered next. Generated previews never rewrite the text design. The current image is bound to its exact outline revision for downstream coding; stale images cannot be attached. The UI FOUNDATION card is removed from review; base-app evidence still guides the design internally.
 
@@ -8,7 +10,7 @@ The approved PNG and its hash accompany the high-level design, detailed design, 
 
 ## Connection
 
-Use the existing Codex CLI login and select OpenAI in Recast. The image worker enables native `image_generation` through the connected account, using GPT-6.1 Sol with low reasoning for image orchestration. Codex manages the native image model; Recast uses the selected worker model for coding.
+Use Sign in with OpenAI in Appkin to connect the existing Codex CLI login. The image worker enables native `image_generation` through the connected account, using GPT-6.1 Sol with low reasoning for image orchestration. Codex manages the native image model; Appkin uses the selected worker model for coding.
 
 ## Storage and recovery
 

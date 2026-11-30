@@ -85,6 +85,14 @@ npm start
 - [계정 연결과 모델 선택](docs/i18n/ko/model-accounts.md)
 - [참고 앱, 설계, APK 빌드](docs/i18n/ko/project-workflow.md)
 
+## 기술 가이드
+
+- [승인한 디자인을 실제 UI로 만들기](docs/i18n/ko/concept-fidelity.md)
+- [Appkin 디자인 편집](docs/i18n/ko/design-doc-interaction.md)
+- [Codex로 시각 중심 설계하기](docs/i18n/ko/visual-first-design.md)
+- [Android UI 지침과 구현 참고 자료](docs/i18n/ko/implementation-learning.md)
+- [UI 설계와 코딩 스킬](docs/i18n/ko/ui-coding-skills.md)
+
 ## 라이선스
 
 Appkin은 Relith Lab이 개발하며 [Apache License 2.0](LICENSE)으로 배포합니다. 타사 고지 사항은 해당 구성 요소와 함께 제공됩니다.
@@ -93,4 +101,4 @@ Appkin은 Relith Lab이 개발하며 [Apache License 2.0](LICENSE)으로 배포�
 
 전체 버전에서는 참고 앱을 더 자세히 살펴보고 비교하며, 적용할 기능을 개별적으로 선택하고 생성한 Android 앱을 브라우저에서 실행할 수 있습니다.
 
-베타 액세스 코드로 [Appkin 전체 버전 사용해 보기](https://recast.relithlab.com/).
+[Appkin 전체 버전 사용해 보기](https://recast.relithlab.com/). Google 또는 GitHub로 로그인해 내 작업 공간을 만들 수 있습니다.

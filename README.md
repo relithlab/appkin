@@ -97,6 +97,14 @@ Install a downloaded APK on a connected Android device with `adb install -r app.
 | Model connection | [Codex sign-in and model selection](docs/model-accounts.md) |
 | Reference apps and APK builds | [Project workflow and API](docs/project-workflow.md) |
 
+## Technical guides
+
+- [Build the UI that was approved](docs/concept-fidelity.md)
+- [Editing an Appkin design](docs/design-doc-interaction.md)
+- [Visual-first design with Codex](docs/visual-first-design.md)
+- [Android guidance and implementation references](docs/implementation-learning.md)
+- [UI design and coding skills](docs/ui-coding-skills.md)
+
 ## License
 
 Appkin is built by Relith Lab and released under the [Apache License 2.0](LICENSE). Third-party notices are included with their respective components.
@@ -105,4 +113,4 @@ Appkin is built by Relith Lab and released under the [Apache License 2.0](LICENS
 
 Explore references in more depth with the full version of Appkin. Compare apps, choose the individual features you want to adapt, and try your own Android app in the browser.
 
-[**Try the full version of Appkin**](https://recast.relithlab.com/) with your beta access code.
+[**Try the full version of Appkin**](https://recast.relithlab.com/). Sign in with Google or GitHub to create your workspace.
