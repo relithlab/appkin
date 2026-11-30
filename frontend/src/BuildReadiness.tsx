@@ -10,11 +10,11 @@ export default function BuildReadiness() {
     const timer = window.setInterval(() => { void check(); }, 15000);
     return () => { active = false; window.clearInterval(timer); };
   }, []);
-  if (ready === null) return null;
+  if (ready !== false) return null;
   return <div className="studio-card" role="status">
-    <strong>{ready ? "Ready to build" : "Set up Android builds"}</strong>
-    {!ready && <><p>In your Appkin folder, run this once and follow the setup prompts.</p>
-      <code>docker compose run --rm appkin setup</code>
-      <p>This page updates when setup is complete.</p></>}
+    <strong>Set up Android builds</strong>
+    <p>In your Appkin folder, run this once and follow the setup prompts.</p>
+    <code>docker compose run --rm appkin setup</code>
+    <p>This page updates when setup is complete.</p>
   </div>;
 }

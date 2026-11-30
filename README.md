@@ -16,6 +16,12 @@
   <a href="https://recast.relithlab.com/">Try the full version</a>
 </p>
 
+## Try the full Appkin experience
+
+Explore references in more depth with the full version of Appkin. Compare apps, choose the individual features you want to adapt, and try your own Android app in the browser.
+
+[**Try the full version of Appkin**](https://recast.relithlab.com/). Sign in with Google or GitHub to create your workspace.
+
 ## Watch the demos
 
 The full walkthroughs loop below. Click either demo to watch with narration.
@@ -108,9 +114,3 @@ Install a downloaded APK on a connected Android device with `adb install -r app.
 ## License
 
 Appkin is built by Relith Lab and released under the [Apache License 2.0](LICENSE). Third-party notices are included with their respective components.
-
-## Try the full Appkin experience
-
-Explore references in more depth with the full version of Appkin. Compare apps, choose the individual features you want to adapt, and try your own Android app in the browser.
-
-[**Try the full version of Appkin**](https://recast.relithlab.com/). Sign in with Google or GitHub to create your workspace.

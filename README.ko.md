@@ -12,6 +12,12 @@
 
 <p align="center"><a href="#demos">데모 보기</a> · <a href="#quick-start">시작하기</a> · <a href="https://docs.docker.com/get-docker/">Docker 설치</a> · <a href="https://recast.relithlab.com/">전체 버전 사용해 보기</a></p>
 
+## Appkin 전체 기능 살펴보기
+
+전체 버전에서는 참고 앱을 더 자세히 살펴보고 비교하며, 적용할 기능을 개별적으로 선택하고 생성한 Android 앱을 브라우저에서 실행할 수 있습니다.
+
+[Appkin 전체 버전 사용해 보기](https://recast.relithlab.com/). Google 또는 GitHub로 로그인해 내 작업 공간을 만들 수 있습니다.
+
 <a id="demos"></a>
 
 ## 데모 보기
@@ -96,9 +102,3 @@ npm start
 ## 라이선스
 
 Appkin은 Relith Lab이 개발하며 [Apache License 2.0](LICENSE)으로 배포합니다. 타사 고지 사항은 해당 구성 요소와 함께 제공됩니다.
-
-## Appkin 전체 기능 살펴보기
-
-전체 버전에서는 참고 앱을 더 자세히 살펴보고 비교하며, 적용할 기능을 개별적으로 선택하고 생성한 Android 앱을 브라우저에서 실행할 수 있습니다.
-
-[Appkin 전체 버전 사용해 보기](https://recast.relithlab.com/). Google 또는 GitHub로 로그인해 내 작업 공간을 만들 수 있습니다.

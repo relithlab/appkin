@@ -12,6 +12,12 @@
 
 <p align="center"><a href="#demos">Ver las demos</a> · <a href="#quick-start">Empezar</a> · <a href="https://docs.docker.com/get-docker/">Instalar Docker</a> · <a href="https://recast.relithlab.com/">Probar la versión completa</a></p>
 
+## Descubre la experiencia completa de Appkin
+
+En la versión completa puedes explorar y comparar apps de referencia, elegir funciones individuales y probar tu app Android en el navegador.
+
+[Prueba la versión completa de Appkin](https://recast.relithlab.com/). Inicia sesión con Google o GitHub para crear tu espacio de trabajo.
+
 <a id="demos"></a>
 
 ## Ver las demos
@@ -96,9 +102,3 @@ La ejecución directa se abre en [localhost:4173](http://localhost:4173).
 ## Licencia
 
 Appkin está desarrollado por Relith Lab y se distribuye con la [licencia Apache 2.0](LICENSE). Los avisos de terceros acompañan a sus componentes.
-
-## Descubre la experiencia completa de Appkin
-
-En la versión completa puedes explorar y comparar apps de referencia, elegir funciones individuales y probar tu app Android en el navegador.
-
-[Prueba la versión completa de Appkin](https://recast.relithlab.com/). Inicia sesión con Google o GitHub para crear tu espacio de trabajo.

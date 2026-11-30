@@ -10,7 +10,7 @@ import { handoffBody, handoffKey } from "./workflow";
 import { loadDraft, storageKey } from "./state";
 import type { Draft } from "./state";
 import HighLevelReview from "./HighLevelReview";
-import ReferenceApps from "./ReferenceApps";
+import ReferenceApps, { FullVersionFeatures } from "./ReferenceApps";
 import { Icon } from "./icons";
 import { api, action, projectUrl } from "./api";
 import type { ProjectList, Project, Job } from "./api";
@@ -148,6 +148,7 @@ export default function ProjectWorkspace() {
 
 
             {project.needsResearch && !busy && <div className="studio-card"><h2>Finish describing your app.</h2><p>Start with a description and Appkin can find references for your design.</p><button className="studio-button primary" onClick={() => navigate("describe")}>Edit your idea <Icon name="ArrowRight" size={16} /></button></div>}
+            {automaticReferences && referenceApps.length > 0 && <FullVersionFeatures />}
             {referenceApps.length > 0 && <details className={`studio-card studio-details${automaticReferences ? " studio-reference-results" : ""}`} open={automaticReferences || undefined}>
               <summary>{automaticReferences ? "Used in your design" : "Reference apps found for this project"}</summary>
               <ReferenceApps apps={referenceApps} additionalApps={additionalReferences} automatic={automaticReferences} />
