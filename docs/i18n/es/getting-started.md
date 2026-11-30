@@ -16,8 +16,8 @@ Instala Docker para tu sistema desde el enlace oficial de arriba. En Windows y m
 Ejecuta los siguientes comandos desde la raíz del repositorio. Durante setup, acepta las licencias del SDK de Android para instalar las herramientas.
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 docker compose build
 docker compose run --rm appkin setup
 docker compose up -d
@@ -63,8 +63,8 @@ docker compose up -d
 Para ejecutarlo directamente, instala Node.js 24, Python 3.10+, JDK 17+, Android SDK 35, platform-tools y build-tools 35.0.0. Acepta las licencias del SDK y configura `JAVA_HOME` y `MELD_ANDROID_SDK` con las rutas reales de instalación. Clona el repositorio, entra en su carpeta y ejecuta estos comandos.
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 npm install -g @openai/codex
 codex login
 npm run setup

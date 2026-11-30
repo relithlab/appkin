@@ -16,8 +16,8 @@
 아래 명령은 저장소의 루트 폴더에서 실행합니다. setup에서 Android SDK 라이선스에 동의하면 필요한 도구가 설치됩니다.
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 docker compose build
 docker compose run --rm appkin setup
 docker compose up -d
@@ -63,8 +63,8 @@ docker compose up -d
 직접 실행하려면 Node.js 24, Python 3.10+, JDK 17+, Android SDK 35, platform-tools, build-tools 35.0.0이 필요합니다. SDK 라이선스에 동의하고 `JAVA_HOME`과 `MELD_ANDROID_SDK`를 실제 설치 경로로 설정하세요. 저장소를 복제해 해당 폴더로 이동한 뒤 아래 명령을 실행하세요.
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 npm install -g @openai/codex
 codex login
 npm run setup

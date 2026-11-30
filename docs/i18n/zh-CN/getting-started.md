@@ -16,8 +16,8 @@
 以下命令都从仓库根目录运行。setup 会显示 Android SDK 许可，按提示确认后继续安装。
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 docker compose build
 docker compose run --rm appkin setup
 docker compose up -d
@@ -63,8 +63,8 @@ docker compose up -d
 本机运行需要 Node.js 24、Python 3.10+、JDK 17+、Android SDK 35、platform-tools 和 build-tools 35.0.0。接受 SDK 许可，并把 `JAVA_HOME` 和 `MELD_ANDROID_SDK` 设置为实际安装位置。克隆仓库并进入目录后执行下列命令。
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 npm install -g @openai/codex
 codex login
 npm run setup

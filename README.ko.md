@@ -48,8 +48,8 @@
 [Docker를 설치하고 실행](https://docs.docker.com/get-docker/)하고 [Git을 설치](https://git-scm.com/downloads)한 뒤 터미널에서 아래 명령을 실행하세요.
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 docker compose build
 docker compose run --rm appkin setup
 docker compose up -d
@@ -68,8 +68,8 @@ Docker에는 Node.js 24, Python, JDK 17, Android SDK 35, 빌드 도구 35.0.0이
 직접 실행하려면 Node.js 24, Python 3.10+, JDK 17+, Android SDK 35, platform-tools, build-tools 35.0.0이 필요합니다. SDK 라이선스에 동의하고 `JAVA_HOME`과 `MELD_ANDROID_SDK`를 실제 설치 경로로 설정하세요. 저장소를 복제해 해당 폴더로 이동한 뒤 아래 명령을 실행하세요.
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 npm install -g @openai/codex
 codex login
 npm run setup

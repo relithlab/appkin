@@ -48,8 +48,8 @@ Mina 按订单制作蛋糕。她希望在一个地方看到要做什么、谁即
 先[安装并启动 Docker](https://docs.docker.com/get-docker/)，再[安装 Git](https://git-scm.com/downloads)，然后在终端执行以下命令。
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 docker compose build
 docker compose run --rm appkin setup
 docker compose up -d
@@ -68,8 +68,8 @@ Docker 中已包含 Node.js 24、Python、JDK 17、Android SDK 35 和构建工�
 本机运行需要 Node.js 24、Python 3.10+、JDK 17+、Android SDK 35、platform-tools 和 build-tools 35.0.0。接受 SDK 许可，并把 `JAVA_HOME` 和 `MELD_ANDROID_SDK` 设置为实际安装位置。克隆仓库并进入目录后执行下列命令。
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 npm install -g @openai/codex
 codex login
 npm run setup

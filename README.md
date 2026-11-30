@@ -48,8 +48,8 @@ An upcoming capital call prompts Alex to build an app that brings his holdings, 
 Install [Docker](https://docs.docker.com/get-docker/) and [Git](https://git-scm.com/downloads), start Docker, then clone and start Appkin.
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 docker compose build
 docker compose run --rm appkin setup
 docker compose up -d
@@ -77,8 +77,8 @@ codex login
 Clone the repository, install dependencies, and start the workspace.
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 npm run setup
 npm run build
 npm start

@@ -48,8 +48,8 @@
 [Docker をインストールして起動](https://docs.docker.com/get-docker/)し、[Git をインストール](https://git-scm.com/downloads)してから、ターミナルで次のコマンドを実行します。
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 docker compose build
 docker compose run --rm appkin setup
 docker compose up -d
@@ -68,8 +68,8 @@ Docker には Node.js 24、Python、JDK 17、Android SDK 35、ビルドツール
 直接実行するには Node.js 24、Python 3.10+、JDK 17+、Android SDK 35、platform-tools、build-tools 35.0.0 を用意します。SDK ライセンスに同意し、`JAVA_HOME` と `MELD_ANDROID_SDK` を実際のインストール先に設定してください。リポジトリをクローンしてそのフォルダーへ移動し、次を実行します。
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 npm install -g @openai/codex
 codex login
 npm run setup

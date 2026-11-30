@@ -48,8 +48,8 @@ Una próxima aportación a un fondo lleva a Alex a crear una app que reúne sus 
 [Instala y abre Docker](https://docs.docker.com/get-docker/) e [instala Git](https://git-scm.com/downloads). Después ejecuta estos comandos en una terminal.
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 docker compose build
 docker compose run --rm appkin setup
 docker compose up -d
@@ -68,8 +68,8 @@ Los proyectos, la conexión de la cuenta, la caché de compilación y la clave d
 Para ejecutarlo directamente, instala Node.js 24, Python 3.10+, JDK 17+, Android SDK 35, platform-tools y build-tools 35.0.0. Acepta las licencias del SDK y configura `JAVA_HOME` y `MELD_ANDROID_SDK` con las rutas reales de instalación. Clona el repositorio, entra en su carpeta y ejecuta estos comandos.
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 npm install -g @openai/codex
 codex login
 npm run setup

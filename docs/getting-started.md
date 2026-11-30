@@ -15,8 +15,8 @@ Install [Git](https://git-scm.com/downloads) to clone the repository and update 
 Run these commands from the repository root. During setup, review and accept the Android SDK licenses to install the build tools.
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 docker compose build
 docker compose run --rm appkin setup
 docker compose up -d
@@ -62,8 +62,8 @@ docker compose up -d
 Install Node.js 24, Python 3.10+, JDK 17+, Android SDK 35, platform-tools, and build-tools 35.0.0. Accept the SDK licenses and set `JAVA_HOME` and `MELD_ANDROID_SDK` to their actual installation paths. Clone the repository and enter its folder, then run the following commands.
 
 ```bash
-git clone https://github.com/relithlab/appkin-community.git
-cd appkin-community
+git clone https://github.com/relithlab/appkin.git
+cd appkin
 npm install -g @openai/codex
 codex login
 npm run setup
