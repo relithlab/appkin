@@ -30,7 +30,7 @@ Mina prepara tartas por encargo y quiere ver en un mismo lugar qué tiene que ho
 
 [![Mina’s Orders](docs/demos/minas-orders-preview.webp)](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
 
-[Ver Mina’s Orders · 1:25](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view) · [Instalar Docker](https://docs.docker.com/get-docker/)
+[Ver Mina’s Orders · 1:25](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
 
 ### Aster Invest
 
@@ -38,7 +38,7 @@ Una próxima aportación a un fondo lleva a Alex a crear una app que reúne sus 
 
 [![Aster Invest](docs/demos/aster-invest-preview.webp)](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
 
-[Ver Aster Invest · 1:38](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view) · [Instalar Docker](https://docs.docker.com/get-docker/)
+[Ver Aster Invest · 1:38](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
 
 ## Cómo funciona Appkin
 

@@ -32,7 +32,7 @@ Mina makes cakes to order and wants one place to see what to bake, who’s picki
 
 [![Full animated walkthrough of Mina choosing features and using her bakery app](docs/demos/minas-orders-preview.webp)](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
 
-[Watch Mina’s Orders · 1:25](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view) · [Install Docker](https://docs.docker.com/get-docker/)
+[Watch Mina’s Orders · 1:25](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
 
 ### Aster Invest
 
@@ -40,7 +40,7 @@ An upcoming capital call prompts Alex to build an app that brings his holdings, 
 
 [![Full animated walkthrough of Alex building an app for his investments and cash flow](docs/demos/aster-invest-preview.webp)](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
 
-[Watch Aster Invest · 1:38](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view) · [Install Docker](https://docs.docker.com/get-docker/)
+[Watch Aster Invest · 1:38](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
 
 ## How Appkin works
 

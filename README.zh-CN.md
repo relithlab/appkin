@@ -30,7 +30,7 @@ Mina 按订单制作蛋糕。她希望在一个地方看到要做什么、谁即
 
 [![Mina’s Orders](docs/demos/minas-orders-preview.webp)](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
 
-[观看 Mina’s Orders · 1:25](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view) · [安装 Docker](https://docs.docker.com/get-docker/)
+[观看 Mina’s Orders · 1:25](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
 
 ### Aster Invest
 
@@ -38,7 +38,7 @@ Mina 按订单制作蛋糕。她希望在一个地方看到要做什么、谁即
 
 [![Aster Invest](docs/demos/aster-invest-preview.webp)](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
 
-[观看 Aster Invest · 1:38](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view) · [安装 Docker](https://docs.docker.com/get-docker/)
+[观看 Aster Invest · 1:38](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
 
 ## Appkin 怎么帮你做 App
 
