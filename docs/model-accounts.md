@@ -1,5 +1,7 @@
 # Account connection and model choice
 
+[English](model-accounts.md) · [简体中文](i18n/zh-CN/model-accounts.md) · [한국어](i18n/ko/model-accounts.md) · [日本語](i18n/ja/model-accounts.md) · [Español](i18n/es/model-accounts.md)
+
 Appkin runs locally. Connect **OpenAI through Codex**, choose a model and reasoning level, and continue into the studio. Existing CLI sign-ins are detected automatically. You can change the choice from the workspace header.
 
 We recommend **GPT-6.1 Sol · Medium** for performance and cost balance. [Official model guidance](https://developers.openai.com/api/docs/guides/model-selection), [GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol).

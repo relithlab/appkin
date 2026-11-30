@@ -2,6 +2,8 @@
 
 # Project workspace and API
 
+[English](project-workflow.md) · [简体中文](i18n/zh-CN/project-workflow.md) · [한국어](i18n/ko/project-workflow.md) · [日本語](i18n/ja/project-workflow.md) · [Español](i18n/es/project-workflow.md)
+
 The default studio has three steps: **Describe your app → Review and customize → Get your app**. Its persistent sidebar shows the same app profile throughout. Confirmed listings, selected features, design revisions and Android builds stay with the same saved project.
 
 ## Research from an idea
@@ -28,7 +30,7 @@ The import request carries a brief, the snapshot IDs for confirmed listings, and
 
 ## Android builds
 
-Community turns the approved high-level design into a detailed specification using the selected listing features and custom requirements. The Android worker builds from the resulting project revision.
+Appkin turns the approved high-level design into a detailed specification using the selected listing features and custom requirements. The Android worker builds from the resulting project revision.
 
 The build worker plans small Kotlin modules and generates each file separately from the approved detailed revision. It runs Gradle `assembleDebug`, `testDebugUnitTest` and `lintDebug`, then reviews the compiled implementation against the design. Repairs update affected files while retaining unchanged modules. Interrupted generation can resume an ordered checkpoint for the same revision and design hash. It checks that tests actually ran, validates the APK archive and publishes hashes. Standard Gradle/manifest scaffolding is supplied; application feature code is generated from the design. Each attempt has its own source directory and logs.
 

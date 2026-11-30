@@ -2,6 +2,8 @@
 
 <h1 align="center">Appkin</h1>
 
+<p align="center"><a href="README.md" lang="en">English</a> · <a href="README.zh-CN.md" lang="zh-CN">简体中文</a> · <a href="README.ko.md" lang="ko">한국어</a> · <a href="README.ja.md" lang="ja">日本語</a> · <a href="README.es.md" lang="es">Español</a></p>
+
 <p align="center"><strong>From napkin to app.</strong></p>
 
 <p align="center">No coding or prompt-writing experience needed.</p>
@@ -24,7 +26,7 @@ Mina makes cakes to order and wants one place to see what to bake, who’s picki
 
 [![Full animated walkthrough of Mina choosing features and using her bakery app](docs/demos/minas-orders-preview.webp)](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
 
-[Watch Mina’s Orders · 1:25](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view)
+[Watch Mina’s Orders · 1:25](https://drive.google.com/file/d/182COhewIsPbqV2mEpRuHnC5GnDDKFR1N/view) · [Install Docker](https://docs.docker.com/get-docker/)
 
 ### Aster Invest
 
@@ -32,7 +34,7 @@ An upcoming capital call prompts Alex to build an app that brings his holdings, 
 
 [![Full animated walkthrough of Alex building an app for his investments and cash flow](docs/demos/aster-invest-preview.webp)](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
 
-[Watch Aster Invest · 1:38](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view)
+[Watch Aster Invest · 1:38](https://drive.google.com/file/d/1CP0vb1eRQLdEO_fT7bTQ6yTjt6nxKzwd/view) · [Install Docker](https://docs.docker.com/get-docker/)
 
 ## How Appkin works
 
@@ -43,7 +45,7 @@ An upcoming capital call prompts Alex to build an app that brings his holdings, 
 
 ## Quick start
 
-Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), then clone and start Appkin.
+Install [Docker](https://docs.docker.com/get-docker/) and [Git](https://git-scm.com/downloads), start Docker, then clone and start Appkin.
 
 ```bash
 git clone https://github.com/relithlab/appkin-community.git
@@ -62,8 +64,6 @@ Docker includes Node.js 24, Python, JDK 17, Android SDK 35, and build tools 35.0
 To stop Appkin, run `docker compose down`. Start it again with `docker compose up -d`.
 
 ### Run directly on your computer
-
-
 
 Run Appkin on a machine with **Node.js 24**, **Python 3.10+**, **JDK 17+**, and **Android SDK 35**. Install Android platform tools and build tools **35.0.0**, accept the SDK licenses, and set `JAVA_HOME` and `MELD_ANDROID_SDK` to your local installations.
 
@@ -92,6 +92,7 @@ Install a downloaded APK on a connected Android device with `adb install -r app.
 
 | Topic | Guide |
 | --- | --- |
+| Installation and everyday use | [Getting started](docs/getting-started.md) |
 | Local workspace | [Setup and configuration](frontend/README.md) |
 | Model connection | [Codex sign-in and model selection](docs/model-accounts.md) |
 | Reference apps and APK builds | [Project workflow and API](docs/project-workflow.md) |
