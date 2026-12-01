@@ -28,7 +28,7 @@ async function append(record: object) {
   } catch (error) {
     // Diagnostics must never break app requests. A one-line server warning is
     // enough to distinguish a logging failure from a missing request.
-    console.error("Recast diagnostic log unavailable:", (error as NodeJS.ErrnoException).code || "write_failed");
+    console.error("Appkin diagnostic log unavailable:", (error as NodeJS.ErrnoException).code || "write_failed");
   }
 }
 

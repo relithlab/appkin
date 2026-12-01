@@ -72,7 +72,7 @@ test("automatic design shows the shortlist and keeps other matches available aft
     await page.goto(`/?project=${project.id}`);
     await expect(page.getByText("Used in your design", { exact: true })).toBeVisible();
     await expect(page.getByRole("article", { name: /Reference app:/ })).toHaveCount(3);
-    await expect(page.getByRole("link", { name: "Explore the full version" })).toHaveAttribute("href", "https://recast.relithlab.com/");
+    await expect(page.getByRole("link", { name: "Explore the full version" })).toHaveAttribute("href", "https://appkin.relithlab.com/");
     await page.reload();
     const more = page.getByRole("region", { name: "More references" });
     await more.getByText(extra.title).click();

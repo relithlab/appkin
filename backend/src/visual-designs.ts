@@ -186,7 +186,7 @@ export function visualDesignApi(service: VisualDesignService, account: AccountSe
     const match = req.url?.match(/^\/api\/visual-designs(?:\/([a-f0-9-]{36})(?:\/(image|approve))?)?$/);
     if (!match) return next();
     try {
-      if (req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) throw new WorkbenchError("origin_denied", "Use Recast from its own browser address.", 403);
+      if (req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) throw new WorkbenchError("origin_denied", "Use Appkin from its own browser address.", 403);
       if (req.method === "POST" && !match[1]) {
         const selection = await account.selection();
         if (selection?.provider !== "codex_cli") throw new WorkbenchError("codex_required", "Connect your Codex account to generate a visual design.", 409);

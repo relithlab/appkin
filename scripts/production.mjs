@@ -18,9 +18,9 @@ export async function supervise(args, { cwd, env = process.env, signal, delay = 
     finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
     if (signal?.aborted || code === 0) return;
     restarts = restarts.filter(time => Date.now() - time < 60000);
-    if (restarts.length >= 4) throw new Error('Recast stopped after five failures in one minute. Run npm run doctor and inspect the server log.');
+    if (restarts.length >= 4) throw new Error('Appkin stopped after five failures in one minute. Run npm run doctor and inspect the server log.');
     restarts.push(Date.now());
-    log(`Recast server exited (${code}); restarting in ${delay}ms.`);
+    log(`Appkin server exited (${code}); restarting in ${delay}ms.`);
     try { await pause(delay, undefined, { signal }); } catch (error) { if (!signal?.aborted) throw error; }
   }
 }

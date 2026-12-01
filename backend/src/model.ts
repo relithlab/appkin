@@ -36,7 +36,7 @@ export async function modelJson<T>(directory: string, label: string, instruction
       const reset = errors.match(/resets?[^"\n]*/i)?.[0];
       throw new WorkbenchError("model_quota", `${name} has reached its usage limit${reset ? "; " + reset : ""}. Saved progress is preserved. Retry after the reset or configure an available provider.`, 503);
     }
-    if (/--(?:json|output)-schema|invalid.*schema|no schema with key or ref/i.test(errors)) throw new WorkbenchError("model_configuration", `${name} rejected the response schema before generating an answer. Update Recast's backend before retrying. Your saved project is unchanged.`, 503);
+    if (/--(?:json|output)-schema|invalid.*schema|no schema with key or ref/i.test(errors)) throw new WorkbenchError("model_configuration", `${name} rejected the response schema before generating an answer. Update Appkin's backend before retrying. Your saved project is unchanged.`, 503);
     if (/model.*not supported|model.*does not exist/i.test(errors)) throw new WorkbenchError("model_unavailable", `The configured ${name} model is unavailable for this login. Set ${provider === "codex_cli" ? "MELD_CODEX_BUILD_MODEL" : "MELD_CLAUDE_MODEL (or MELD_CLAUDE_BUILD_MODEL for builds)"} to an available model and retry.`, 503);
     if (response.execution.outputLimitReached || /reason:\s*max_output_tokens/i.test(errors)) throw new WorkbenchError("model_output", `${name} reached the output limit. Saved progress is preserved; retry this module with a smaller response.`, 502);
     if (response.execution.timedOut) throw new WorkbenchError("model_timeout", `${name} took too long. Your saved project is unchanged; retry the step.`, 504);

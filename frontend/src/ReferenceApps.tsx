@@ -53,6 +53,6 @@ export default function ReferenceApps({ apps, additionalApps, automatic }: {
 export function FullVersionFeatures() {
   return <div className="studio-reference-upgrade">
     <div><strong>Choose the features that fit your idea.</strong><p>Pick individual features from reference apps before generating your design in the full version of Appkin.</p></div>
-    <a className="studio-text-button" href="https://recast.relithlab.com/" target="_blank" rel="noreferrer">Explore the full version <Icon name="ExternalLink" size={15} /></a>
+    <a className="studio-text-button" href="https://appkin.relithlab.com/" target="_blank" rel="noreferrer">Explore the full version <Icon name="ExternalLink" size={15} /></a>
   </div>;
 }

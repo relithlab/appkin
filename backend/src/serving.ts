@@ -11,7 +11,7 @@ export function servingMiddleware(frontend: string, production: boolean): Middle
     let pathname: string;
     try { pathname = decodeURIComponent(new URL(req.url || '/', 'http://local').pathname); }
     catch { return send(res, 400, { error: { code: 'invalid_path', message: 'Invalid URL.' } }); }
-    if (req.method === 'GET' && pathname === '/api/health') return send(res, 200, { service: 'recast', status: 'alive' });
+    if (req.method === 'GET' && pathname === '/api/health') return send(res, 200, { service: 'appkin', status: 'alive' });
     if (req.method === 'GET' && pathname === '/api/ready') {
       const checks: Record<string, boolean> = {};
       for (const [name, file, mode] of [
@@ -22,7 +22,7 @@ export function servingMiddleware(frontend: string, production: boolean): Middle
         try { await fs.access(file, mode); checks[name] = true; } catch { checks[name] = false; }
       }
       const ready = Object.values(checks).every(Boolean);
-      return send(res, ready ? 200 : 503, { service: 'recast', status: ready ? 'ready' : 'not_ready', checks });
+      return send(res, ready ? 200 : 503, { service: 'appkin', status: ready ? 'ready' : 'not_ready', checks });
     }
     if (!production || pathname.startsWith('/api/')) return next();
     if (!['GET', 'HEAD'].includes(req.method || '')) { res.writeHead(405, { Allow: 'GET, HEAD' }); res.end(); return; }

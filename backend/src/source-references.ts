@@ -75,7 +75,7 @@ function compileReference(repo: Repo, capabilities: Capability[], contents: Map<
   return snippets.length ? { id: repo.id, repository: repo.repository, commit: repo.commit, license: 'Apache-2.0' as const, notice: [...notices].join('\n'), snippets } : null;
 }
 async function fetchSource(repo: Repo, file: z.infer<typeof SourceFile>, fetcher: typeof fetch) {
-  const response = await fetcher(sourceUrl(repo, file.path), { redirect: 'error', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'Recast-pinned-source-references' } });
+  const response = await fetcher(sourceUrl(repo, file.path), { redirect: 'error', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'Appkin-pinned-source-references' } });
   if (!response.ok) throw new Error('Source fetch failed');
   if (Number(response.headers.get('content-length') || 0) > 200000) throw new Error('Source too large');
   const reader = response.body?.getReader();
@@ -144,5 +144,5 @@ export async function prepareSourceReferences(directory: string, design: unknown
   return { bundle, instructions: sourceReferenceInstructions, notices: notices(bundle, licenseText) };
 }
 function notices(bundle: SourceReferenceBundle, licenseText: string) {
-  return bundle.references.length ? ['Implementation references consulted by Recast. Source examples are independently versioned; they do not establish original-app behavior.', ...bundle.references.map(repo => `${repo.repository}\nCommit: ${repo.commit}\n${repo.notice}`), licenseText].join('\n\n') : '';
+  return bundle.references.length ? ['Implementation references consulted by Appkin. Source examples are independently versioned; they do not establish original-app behavior.', ...bundle.references.map(repo => `${repo.repository}\nCommit: ${repo.commit}\n${repo.notice}`), licenseText].join('\n\n') : '';
 }

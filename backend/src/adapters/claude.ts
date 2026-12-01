@@ -39,7 +39,7 @@ const NOT_LOGGED_IN =
   "Claude Code is not logged in. Run claude in Terminal and log in, or set MELD_CLAUDE_CONFIG_DIR in frontend/.env.local to the folder of a logged-in account, then check again.";
 
 // Variables that mark a running Claude Code session. They are dropped so a
-// Recast server started from inside Claude Code still runs a fresh CLI.
+// Appkin server started from inside Claude Code still runs a fresh CLI.
 const sessionVariable =
   /^(CLAUDECODE|CLAUDE_PID|CLAUDE_EFFORT|CLAUDE_CODE_(ENTRYPOINT|SESSION_ID|SESSION_ATTENDED|SSE_PORT|CHILD_SESSION|EXECPATH|MESSAGING_\w+))$/;
 const expandHome = (p: string) =>
@@ -440,7 +440,7 @@ export function createFeatureService(options: ClaudeOptions) {
     }
     const output = result.structured_output;
     if (!isRecord(output) || !Array.isArray(output.apps))
-      throw new ClaudeError(502, "Claude Code returned features Recast could not use. Please try again.");
+      throw new ClaudeError(502, "Claude Code returned features Appkin could not use. Please try again.");
     const used = isRecord(result.modelUsage) ? Object.keys(result.modelUsage)[0] : undefined;
     const model = plainLine(used, 80) || options.model;
     const features: Record<string, ListedFeatures> = empty(model);

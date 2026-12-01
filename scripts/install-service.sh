@@ -15,7 +15,7 @@ unit_root="${repo_root//%/%%}"; unit_node="${node_binary//%/%%}"; unit_codex="${
 mkdir -p "$HOME/.config/systemd/user"
 cat > "$HOME/.config/systemd/user/recast.service" <<EOF
 [Unit]
-Description=Recast website and API
+Description=Appkin website and API
 After=network.target
 StartLimitIntervalSec=60
 StartLimitBurst=5
@@ -34,4 +34,4 @@ TimeoutStopSec=15
 WantedBy=default.target
 EOF
 systemctl --user daemon-reload
-printf '%s\n' 'Installed recast.service.' 'Start: systemctl --user enable --now recast' 'Status: systemctl --user status recast' 'Logs: journalctl --user -u recast -f'
+printf '%s\n' 'Installed the Appkin service (recast.service).' 'Start: systemctl --user enable --now recast' 'Status: systemctl --user status recast' 'Logs: journalctl --user -u recast -f'
