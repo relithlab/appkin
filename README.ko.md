@@ -10,13 +10,13 @@
 
 <p align="center">저녁 식사 중 냅킨에 떠오른 아이디어를 적어 보세요. Appkin이 아이디어를 설계로 정리하고 앱으로 만든 뒤, 함께 개선해 나갑니다.</p>
 
-<p align="center"><a href="#demos">데모 보기</a> · <a href="#quick-start">시작하기</a> · <a href="https://docs.docker.com/get-docker/">Docker 설치</a> · <a href="https://recast.relithlab.com/">전체 버전 사용해 보기</a></p>
+<p align="center"><a href="#demos">데모 보기</a> · <a href="#quick-start">시작하기</a> · <a href="https://docs.docker.com/get-docker/">Docker 설치</a> · <a href="https://appkin.relithlab.com/">전체 버전 사용해 보기</a></p>
 
 ## Appkin 전체 기능 살펴보기
 
 전체 버전에서는 참고 앱을 더 자세히 살펴보고 비교하며, 적용할 기능을 개별적으로 선택하고 생성한 Android 앱을 브라우저에서 실행할 수 있습니다.
 
-[Appkin 전체 버전 사용해 보기](https://recast.relithlab.com/). Google 또는 GitHub로 로그인해 내 작업 공간을 만들 수 있습니다.
+[Appkin 전체 버전 사용해 보기](https://appkin.relithlab.com/). Google 또는 GitHub로 로그인해 내 작업 공간을 만들 수 있습니다.
 
 <a id="demos"></a>
 

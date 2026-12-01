@@ -13,14 +13,14 @@
 <p align="center">
   <a href="#watch-the-demos">Watch the demos</a> ·
   <a href="#quick-start">Get started with Appkin</a> ·
-  <a href="https://recast.relithlab.com/">Try the full version</a>
+  <a href="https://appkin.relithlab.com/">Try the full version</a>
 </p>
 
 ## Try the full Appkin experience
 
 Explore references in more depth with the full version of Appkin. Compare apps, choose the individual features you want to adapt, and try your own Android app in the browser.
 
-[**Try the full version of Appkin**](https://recast.relithlab.com/). Sign in with Google or GitHub to create your workspace.
+[**Try the full version of Appkin**](https://appkin.relithlab.com/). Sign in with Google or GitHub to create your workspace.
 
 ## Watch the demos
 

@@ -10,13 +10,13 @@
 
 <p align="center">Anota tu idea, incluso en una servilleta durante la cena. Appkin te ayuda a darle forma, crea tu app y sigue mejorándola contigo.</p>
 
-<p align="center"><a href="#demos">Ver las demos</a> · <a href="#quick-start">Empezar</a> · <a href="https://docs.docker.com/get-docker/">Instalar Docker</a> · <a href="https://recast.relithlab.com/">Probar la versión completa</a></p>
+<p align="center"><a href="#demos">Ver las demos</a> · <a href="#quick-start">Empezar</a> · <a href="https://docs.docker.com/get-docker/">Instalar Docker</a> · <a href="https://appkin.relithlab.com/">Probar la versión completa</a></p>
 
 ## Descubre la experiencia completa de Appkin
 
 En la versión completa puedes explorar y comparar apps de referencia, elegir funciones individuales y probar tu app Android en el navegador.
 
-[Prueba la versión completa de Appkin](https://recast.relithlab.com/). Inicia sesión con Google o GitHub para crear tu espacio de trabajo.
+[Prueba la versión completa de Appkin](https://appkin.relithlab.com/). Inicia sesión con Google o GitHub para crear tu espacio de trabajo.
 
 <a id="demos"></a>
 

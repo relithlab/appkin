@@ -10,13 +10,13 @@
 
 <p align="center">随手记下你的想法，哪怕是在晚餐时的餐巾纸上。Appkin 帮你把想法整理成设计、做成 App，再和你一起不断改进。</p>
 
-<p align="center"><a href="#demos">观看演示</a> · <a href="#quick-start">开始使用</a> · <a href="https://docs.docker.com/get-docker/">安装 Docker</a> · <a href="https://recast.relithlab.com/">体验完整版</a></p>
+<p align="center"><a href="#demos">观看演示</a> · <a href="#quick-start">开始使用</a> · <a href="https://docs.docker.com/get-docker/">安装 Docker</a> · <a href="https://appkin.relithlab.com/">体验完整版</a></p>
 
 ## 体验完整的 Appkin
 
 在完整版中深入探索参考产品、比较 App、逐项选择要采用的功能，并在浏览器中试用生成的 Android App。
 
-[体验完整版 Appkin](https://recast.relithlab.com/)，使用 Google 或 GitHub 登录，创建自己的工作区。
+[体验完整版 Appkin](https://appkin.relithlab.com/)，使用 Google 或 GitHub 登录，创建自己的工作区。
 
 <a id="demos"></a>
 

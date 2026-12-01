@@ -10,13 +10,13 @@
 
 <p align="center">夕食中のナプキンに書くように、思いついたことを気軽にメモしてください。Appkin がアイデアを設計にまとめ、アプリを作り、一緒に改善を重ねていきます。</p>
 
-<p align="center"><a href="#demos">デモを見る</a> · <a href="#quick-start">使い始める</a> · <a href="https://docs.docker.com/get-docker/">Docker をインストール</a> · <a href="https://recast.relithlab.com/">フルバージョンを試す</a></p>
+<p align="center"><a href="#demos">デモを見る</a> · <a href="#quick-start">使い始める</a> · <a href="https://docs.docker.com/get-docker/">Docker をインストール</a> · <a href="https://appkin.relithlab.com/">フルバージョンを試す</a></p>
 
 ## Appkin のフルバージョンを試す
 
 フルバージョンでは参考アプリを詳しく調べて比較し、取り入れる機能を個別に選び、生成した Android アプリをブラウザーで試せます。
 
-[Appkin のフルバージョンを試す](https://recast.relithlab.com/)。Google または GitHub でログインして、自分のワークスペースを作成できます。
+[Appkin のフルバージョンを試す](https://appkin.relithlab.com/)。Google または GitHub でログインして、自分のワークスペースを作成できます。
 
 <a id="demos"></a>
 
