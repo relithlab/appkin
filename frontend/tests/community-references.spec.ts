@@ -63,7 +63,7 @@ test("recommendations prioritize an exact app and deduplicate listings", () => {
   const other = { appId: "app.other", title: "Bakery order log", developer: "Local", summary: "Bakery orders" };
   const matching = ["Pickup", "Cake", "Home"].map((name, index) => ({ appId: `app.bakery_${index}`, title: `${name} Bakery`, developer: "Local", summary: "Track bakery orders" }));
   const unrelated = { appId: "app.music", title: "Music", developer: "Local", summary: "Listen to music" };
-  expect(rankReferences([{ query: "bakery orders", apps: [other, bakesy, ...matching, unrelated] }, { query: "Bakesy", apps: [bakesy] }]).map(app => app.appId)).toEqual([bakesy.appId, other.appId, ...matching.map(app => app.appId)]);
+  expect(rankReferences([{ query: "bakery orders", apps: [other, bakesy, ...matching, unrelated] }, { query: "Bakesy", apps: [bakesy] }]).map(app => app.appId)).toEqual([bakesy.appId, other.appId, ...matching.map(app => app.appId), unrelated.appId]);
 });
 
 test("Android setup is shown only while setup is needed", async ({ page }) => {
@@ -77,4 +77,23 @@ test("Android setup is shown only while setup is needed", async ({ page }) => {
   await page.clock.fastForward(15000);
   await expect(page.getByText("Set up Android builds", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Ready to build", { exact: true })).toHaveCount(0);
+});
+
+
+test("store results survive synonym and localized-title searches", () => {
+  const apps = [
+    { appId: "app.finance", title: "财富管家", developer: "Example", summary: "Manage your money" },
+    { appId: "app.bakesy", title: "Bakesy", developer: "Example", summary: "All-In-One Business Tool" },
+  ];
+  expect(rankReferences([{ query: "portfolio tracker", apps: [apps[0]] }])[0].appId).toBe("app.finance");
+  expect(rankReferences([{ query: "cake orders", apps: [apps[1]] }])[0].appId).toBe("app.bakesy");
+});
+
+test("spaced brand names rank first without duplicates or more than eight results", () => {
+  const brand = { appId: "app.brand", title: "MyFitnessPal: Calorie Counter", developer: "Example", summary: "Nutrition" };
+  const others = Array.from({ length: 10 }, (_, i) => ({ appId: `app.other_${i}`, title: `Fitness ${i}`, developer: "Example", summary: "Fitness tracker" }));
+  const results = rankReferences([{ query: "My Fitness Pal", apps: [...others, brand] }, { query: "fitness", apps: [brand, ...others] }]);
+  expect(results[0].appId).toBe(brand.appId);
+  expect(results).toHaveLength(8);
+  expect(new Set(results.map(app => app.appId)).size).toBe(8);
 });

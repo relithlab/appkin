@@ -24,6 +24,12 @@ def identity(row):
     return {"appId": row["appId"], "title": row["title"], "developer": row.get("developer") or "Unknown"}
 
 
+def name_match(title, query):
+    title_words = normalized_name(title).split()
+    target = normalized_name(query).replace(" ", "")
+    return bool(target) and any("".join(title_words[:end]) == target for end in range(1, len(title_words) + 1))
+
+
 def featured_package(name):
     # The pinned scraper can return the featured card with a null appId.
     # Resolve that card's own link, then validate it against its full listing.
@@ -51,44 +57,36 @@ def lookup(provider, name):
     if not target:
         return []
     rows = provider.search(name, country="us", language="en")
-    matches = {}
-    for index, row in enumerate(rows):
-        title = normalized_name(row.get("title") or "")
-        if title != target and not title.startswith(target + " "):
-            continue
-        package = row.get("appId") or ""
-        if index == 0 and not package:
-            package = featured_package(name) or ""
-            confirmed = listing(provider, package) if package else None
-            if not confirmed or normalized_name(confirmed["title"]) != title or confirmed["developer"] != row.get("developer"):
-                continue
-            row = confirmed
-        if PACKAGE_ID.fullmatch(package):
-            matches.setdefault(package, identity(row))
-    return list(matches.values())[:5]
+    # Keep Play's matches when a brand is spelled differently from its listing
+    # title (spacing, punctuation, subtitles or a localized name).
+    matches = candidates(provider, name, rows)
+    return [identity(row) for row in sorted(matches, key=lambda row: not name_match(row["title"], name))][:5]
 
 
 def search(provider, query):
+    matches = candidates(provider, query, provider.search(query, country="us", language="en"))
+    return sorted(matches, key=lambda row: not name_match(row["title"], query))[:8]
+
+
+def candidates(provider, query, rows):
     matches = {}
-    for index, row in enumerate(provider.search(query, country="us", language="en")):
+    for index, row in enumerate(rows):
         title = row.get("title") or ""
         package = row.get("appId") or ""
         if index == 0 and title and not package:
             package = featured_package(query) or ""
             confirmed = listing(provider, package) if package else None
-            if confirmed and normalized_name(confirmed["title"]) == normalized_name(title):
+            if confirmed and normalized_name(confirmed["title"]) == normalized_name(title) and confirmed["developer"] == row.get("developer"):
                 row = confirmed
             else:
                 package = ""
         if not title or not PACKAGE_ID.fullmatch(package):
             continue
-        matches[package] = {
+        matches.setdefault(package, {
             **identity({**row, "appId": package}),
             "iconUrl": row.get("icon") or row.get("iconUrl") or "",
             "summary": (row.get("summary") or row.get("description") or "")[:450],
-        }
-        if len(matches) == 8:
-            break
+        })
     return list(matches.values())
 
 

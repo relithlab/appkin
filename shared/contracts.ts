@@ -32,7 +32,7 @@ export type PipelineProgress = {
   steps: { id: string; label: string; status: "pending" | "running" | "completed" | "failed" | "waiting" }[];
   modelCalls?: number;
 };
-export type Job = { resumable?: boolean; id: string; projectId: string; type: "research" | "design" | "detail" | "change" | "confirm" | "restore" | "build"; status: JobStatus; phase: string; createdAt: string; updatedAt: string; result?: unknown; error?: { code: string; message: string }; missingInputs?: string[]; progress?: PipelineProgress; internalJobId?: string };
+export type Job = { buildProgress?: import("./build-progress").BuildProgress; resumable?: boolean; id: string; projectId: string; type: "research" | "design" | "detail" | "change" | "confirm" | "restore" | "build"; status: JobStatus; phase: string; createdAt: string; updatedAt: string; result?: unknown; error?: { code: string; message: string }; missingInputs?: string[]; progress?: PipelineProgress; internalJobId?: string };
 export type BuildArtifact = { name: string; url: string; sha256: string };
 export type Build = { id: string; revision: string; designHash: string; status: JobStatus | "preview"; outcome?: "verified" | "preview"; artifacts: BuildArtifact[]; validation?: { build: boolean; unitTests: boolean; lint: boolean; runtimeVerified: boolean; visualVerified?: boolean; conceptVerified?: boolean; conceptSha256?: string; limitations: string[] } };
 export type Project = {

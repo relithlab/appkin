@@ -1,3 +1,4 @@
+import { advanceBuildProgress } from "../../shared/build-progress";
 import { VisualDesignReference, VisualDesignService } from "./visual-designs";
 import { currentWorker, workerIsAlive, type WorkerOwner } from "./worker";
 import path from "node:path";
@@ -158,7 +159,9 @@ export class ProjectService {
   async progress(job: StoredJob, phase: string) {
     const project = await this.raw(job.projectId);
     if (project.activeJobId !== job.id || project.version !== job.projectVersion) throw new WorkbenchError("stale_project", "This task was replaced or interrupted. Continue from the current project step.", 409);
-    job.phase = phase; await this.saveJob(job);
+    job.phase = phase;
+    if (job.type === "build") job.buildProgress = advanceBuildProgress(job.buildProgress, phase, new Date().toISOString());
+    await this.saveJob(job);
   }
   async publish(job: StoredJob, work: (project: Project) => void | Promise<void>) {
     return this.mutate(job.projectId, async project => {

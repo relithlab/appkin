@@ -21,15 +21,15 @@ export function rankReferences(results: SearchResults[]) {
   const scores = new Map<string, { app: Candidate; query: string; score: number }>();
   for (const { query, apps } of results) {
     const terms = [...new Set(words(query).filter(word => word.length > 1))];
-    const normalizedQuery = terms.join(" ");
+    const compactQuery = words(query).join("");
     for (const [position, app] of apps.entries()) {
       const title = words(app.title);
-      const normalizedTitle = title.join(" ");
       const searchable = new Set([...title, ...words(app.summary)]);
       const matched = terms.filter(term => searchable.has(term)).length;
-      if (!matched || matched * 2 < terms.length) continue;
-      const nameMatch = normalizedTitle === normalizedQuery || normalizedTitle.startsWith(normalizedQuery + " ");
-      const score = (nameMatch ? 12 : 0) + 5 * matched / terms.length + 1 / (position + 1);
+      // Play also matches brands, synonyms and localized names. Literal word
+      // overlap is a ranking hint, not grounds to discard a store result.
+      const nameMatch = Boolean(compactQuery) && title.some((_, end) => title.slice(0, end + 1).join("") === compactQuery);
+      const score = (nameMatch ? 20 + Math.min(terms.length, 3) : 5 * matched / Math.max(terms.length, 1)) + 1 / (position + 1);
       const previous = scores.get(app.appId);
       if (!previous || score > previous.score) scores.set(app.appId, { app, query, score });
     }
